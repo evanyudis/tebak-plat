@@ -134,39 +134,87 @@ html[data-theme="dark"] .tp-app {
   stroke-width: 2;
 }
 .tp-measure {
-  --tp-gutter: 16px;
-  width: min(34rem, calc(100% - 2 * var(--tp-gutter)));
+  width: min(34rem, calc(100% - 2rem));
   margin-inline: auto;
-  min-height: 100dvh;
+}
+.tp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: var(--tp-secondary);
+  color: var(--home-muted) !important;
+}
+/*
+ * The game route is one fixed viewport: header on top, CTA and footer pinned to the bottom edge,
+ * and only the middle (.tp-body) scrolls — and only when a very short screen can't fit it.
+ */
+html:has(.tp-screen),
+body:has(.tp-screen) {
+  height: 100%;
+  overflow: hidden;
+}
+.tp-app:has(> .tp-screen) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.tp-screen {
+  --tp-gutter: 16px;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
-/* Header + main fill the viewport so the bottom bar rests on the screen edge; the footer sits below the fold. */
-.tp-measure > main {
+.tp-screen > main {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));
 }
-.tp-game,
-.tp-result {
+/* The gutter bleed keeps focus rings on full-width controls clear of the scroll clip. */
+.tp-body {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-/* Header and bottom bar bleed into the gutter so the translucent material spans the column edge to edge. */
-.tp-header,
-.tp-bottom-bar {
-  position: sticky;
-  z-index: 10;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin-inline: calc(-1 * var(--tp-gutter));
-  padding-inline: var(--tp-gutter);
-  background: color-mix(in oklab, var(--home-bg) 88%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  padding: 0 var(--tp-gutter) 8px;
+}
+/* Scroll edge: fades the bottom only while more content sits below; inactive when nothing overflows. */
+@property --tp-edge {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@supports (animation-timeline: scroll()) {
+  .tp-body {
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - var(--tp-edge)),
+      transparent
+    );
+    animation: tp-edge linear both;
+    animation-timeline: scroll(self);
+  }
+}
+@keyframes tp-edge {
+  from {
+    --tp-edge: 32px;
+  }
+  95% {
+    --tp-edge: 32px;
+  }
+  to {
+    --tp-edge: 0px;
+  }
+}
+.tp-header,
+.tp-bottom-bar,
+.tp-footer {
+  flex: none;
 }
 .tp-header {
-  top: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -193,17 +241,7 @@ html[data-theme="dark"] .tp-app {
   margin-inline-end: -8px;
 }
 .tp-bottom-bar {
-  bottom: 0;
-  margin-top: auto;
-  padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px));
-}
-@media (prefers-reduced-transparency: reduce) {
-  .tp-header,
-  .tp-bottom-bar {
-    background: var(--home-bg);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+  padding-top: 8px;
 }
 .tp-icon-button {
   border: 0;
@@ -348,77 +386,129 @@ html.dark .tp-dark-icon {
   letter-spacing: -0.02em;
 }
 .tp-answer-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   font-weight: 500;
 }
 .tp-answer-status[data-correct] {
   color: var(--home-ink);
 }
-/* Rows animate 0fr → 1fr so the card grows to its own content height, never the plate's. */
+/*
+ * The question and the answer card share one grid cell under the plate, so answering swaps
+ * them in place: no layout shift, and the slot is sized for the card from the first round.
+ */
+.tp-prompt {
+  display: grid;
+  min-height: 64px;
+  margin-block: 8px;
+}
+.tp-prompt > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.tp-question {
+  align-self: end;
+  padding-bottom: 4px;
+  font-size: var(--tp-heading);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  transition:
+    opacity 150ms ease-out,
+    visibility 0s;
+}
+.tp-prompt[data-answered] .tp-question {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 150ms ease-out,
+    visibility 0s 150ms;
+}
 .tp-answer {
   display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 500ms var(--tp-spring);
-}
-.tp-answer[data-open] {
-  grid-template-rows: 1fr;
-}
-.tp-answer-clip {
-  min-height: 0;
-  overflow: hidden;
 }
 .tp-answer-card {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
-  margin-top: 8px;
-  padding: 12px 12px 12px 16px;
+  gap: 4px 12px;
+  padding: 10px 10px 10px 14px;
   border-radius: var(--tp-radius-group);
   background: var(--tp-card);
-  /* Inset ring, because the clip would cut an outer shadow. */
   box-shadow: inset 0 0 0 var(--tp-hairline) var(--home-line);
   opacity: 0;
-  transform: translateY(-4px);
+  transform: translateY(4px);
   transition:
-    opacity 200ms ease-out,
+    opacity 150ms ease-out,
     transform 500ms var(--tp-spring);
 }
-.tp-answer[data-open] .tp-answer-card {
+.tp-prompt[data-answered] .tp-answer-card {
   opacity: 1;
   transform: none;
+  transition:
+    opacity 200ms ease-out 60ms,
+    transform 500ms var(--tp-spring) 60ms;
 }
 .tp-answer-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  flex: 1 1 160px;
+  flex: 1 1 140px;
   min-width: 0;
 }
-.tp-answer-text > span {
-  font-size: var(--tp-meta);
-  line-height: 1.4;
-  color: var(--home-muted);
-}
 .tp-answer-text strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: var(--tp-body);
   line-height: 1.3;
   font-weight: 600;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
-.tp-answer-text > span:last-child {
+.tp-answer-text > span {
+  font-size: var(--tp-meta);
+  line-height: 1.4;
+  color: var(--home-muted);
   overflow-wrap: anywhere;
 }
 .tp-app .tp-answer-source {
   flex: none;
   min-height: 44px;
-  padding: 0 14px 0 16px;
+  padding: 0 12px 0 14px;
   gap: 4px;
   font-size: var(--tp-secondary) !important;
+}
+.tp-label-short {
+  display: none;
+}
+/* Narrow phones keep the card on one row: a shorter visible label, the full one stays the accessible name. */
+@media (max-width: 359px) {
+  .tp-prompt {
+    min-height: 80px;
+  }
+}
+@media (max-width: 399px) {
+  .tp-answer-card {
+    flex-wrap: nowrap;
+    padding-inline: 12px 8px;
+  }
+  .tp-answer-text {
+    flex: 1;
+  }
+  .tp-answer-text strong {
+    font-size: 16px;
+  }
+  .tp-label-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tp-label-short {
+    display: inline;
+  }
 }
 .tp-sr-only {
   position: absolute;
@@ -427,15 +517,6 @@ html.dark .tp-dark-icon {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-.tp-question {
-  padding: 20px 0 16px;
-}
-.tp-question h2 {
-  font-size: var(--tp-heading);
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.025em;
 }
 .tp-options {
   display: flex;
@@ -512,14 +593,11 @@ html.dark .tp-dark-icon {
   font-size: var(--tp-secondary);
 }
 .tp-feedback {
-  display: flex;
-  align-items: center;
-  min-height: 56px;
-  padding-block: 12px;
   font-size: var(--tp-secondary);
 }
 .tp-keyboard-hint {
   display: none;
+  padding-top: 8px;
   color: var(--home-muted);
   font-size: var(--tp-meta);
 }
@@ -573,17 +651,19 @@ html.dark .tp-dark-icon {
   padding: 0 8px;
   transition: transform var(--home-hover-dur) var(--home-ease);
 }
-.tp-footer .tp-text-button {
-  padding-inline: 0;
-}
 .tp-footer {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 0 6px;
-  padding: 8px 0 calc(24px + env(safe-area-inset-bottom, 0px));
-  font-size: var(--tp-secondary);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  font-size: var(--tp-meta);
   color: var(--home-muted);
+  white-space: nowrap;
+}
+.tp-app .tp-footer .tp-text-button {
+  padding-inline: 0;
+  font-size: var(--tp-meta) !important;
 }
 .tp-footer a {
   display: inline-flex;
@@ -789,7 +869,8 @@ html:has(.tp-sheet[open]) {
 }
 .tp-toast {
   position: fixed;
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  /* Clears the pinned CTA and footer. */
+  bottom: calc(116px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   background: var(--home-ink);
@@ -869,15 +950,8 @@ html:has(.tp-sheet[open]) {
     min-height: 144px;
     padding: 8px;
   }
-  .tp-question {
-    padding: 12px 0;
-  }
   .tp-options button {
     min-height: 64px;
-    padding-block: 8px;
-  }
-  .tp-feedback {
-    min-height: 44px;
     padding-block: 8px;
   }
 }
@@ -896,24 +970,62 @@ html:has(.tp-sheet[open]) {
     min-height: 144px;
     padding: 8px;
   }
-  .tp-question {
-    padding: 12px 0;
-  }
   .tp-options button {
     min-height: 68px;
     padding: 10px 16px;
-  }
-  .tp-feedback {
-    min-height: 44px;
-    padding-block: 8px;
-  }
-  .tp-footer {
-    font-size: var(--tp-secondary);
   }
 }
 @media (min-width: 521px) {
   .tp-result-actions {
     grid-template-columns: 1fr 1fr;
+  }
+}
+/* Height steps keep header + middle + CTA inside one screen; targets never drop below 44px. */
+@media (max-height: 820px) {
+  .tp-intro {
+    display: none;
+  }
+  .tp-app .tp-options button {
+    min-height: 56px;
+    padding-block: 6px;
+  }
+}
+@media (max-height: 700px) {
+  .tp-header {
+    padding-block: env(safe-area-inset-top, 0px) 0;
+  }
+  .tp-game-toolbar,
+  .tp-game-status {
+    margin-bottom: 8px;
+  }
+  .tp-app .tp-stage {
+    min-height: 0;
+    padding: 6px;
+  }
+  .tp-prompt {
+    margin-block: 6px;
+  }
+  .tp-question {
+    font-size: var(--tp-title);
+    letter-spacing: -0.015em;
+  }
+  .tp-app .tp-options button {
+    min-height: 52px;
+    padding-block: 4px;
+  }
+  .tp-app .tp-bottom-bar .tp-primary,
+  .tp-app .tp-bottom-bar .tp-secondary {
+    min-height: 48px;
+    padding-block: 8px;
+  }
+  .tp-app .tp-keyboard-hint {
+    display: none;
+  }
+}
+@media (max-height: 600px) {
+  .tp-app .tp-options button {
+    min-height: 44px;
+    padding-block: 2px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -924,7 +1036,14 @@ html:has(.tp-sheet[open]) {
     transform: none !important;
     transition: opacity 200ms ease-out !important;
   }
-  .tp-app *:not(.tp-summary, .tp-result-actions, .tp-answer-card),
+  .tp-app
+    *:not(
+      .tp-summary,
+      .tp-result-actions,
+      .tp-answer-card,
+      .tp-question,
+      .tp-body
+    ),
   .tp-app *::before,
   .tp-app *::after {
     animation: none !important;

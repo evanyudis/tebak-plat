@@ -120,7 +120,7 @@ export function TebakPlatApp({ initialConfig }: { initialConfig: Config }) {
       data-ready={ready || undefined}
       aria-busy={!ready}
     >
-      <div className="tp-measure">
+      <div className="tp-measure tp-screen">
         <Game
           key={`${config.seed}:${config.lookup}:${config.navigation ?? 0}`}
           initial={config}
@@ -416,6 +416,7 @@ function Game({
         )}
       </header>
       <main id="tp-main">
+        <div className="tp-body">
         <p className="tp-intro">Sepuluh plat. Bisa tebak asalnya?</p>
         {tab === "game" ? (
           <>
@@ -501,29 +502,39 @@ function Game({
                   </PlateFrame>
                 </div>
                 <div
-                  className="tp-answer"
-                  data-open={!!selected || undefined}
+                  className="tp-prompt"
+                  data-answered={!!selected || undefined}
                   data-instant={instant || undefined}
-                  aria-hidden={!selected}
-                  inert={!selected}
                 >
-                  <div className="tp-answer-clip">
+                  <h2 className="tp-question">
+                    {initial.mode === "daerah"
+                      ? "Plat ini dari mana?"
+                      : "Ini plat negara mana?"}
+                  </h2>
+                  <div
+                    className="tp-answer"
+                    aria-hidden={!selected}
+                    inert={!selected}
+                  >
                     {shownRound && shownAnswer && (
                       <div className="tp-answer-card">
                         <div className="tp-answer-text">
-                          <span
-                            className="tp-answer-status"
-                            data-correct={shownCorrect || undefined}
-                          >
+                          <strong>
                             {shownCorrect ? (
                               <Check size={16} aria-hidden />
                             ) : (
                               <X size={16} aria-hidden />
                             )}
-                            {shownCorrect ? "Kamu benar" : "Meleset"}
-                          </span>
-                          <strong>{shownAnswer.name}</strong>
+                            {shownAnswer.name}
+                          </strong>
                           <span>
+                            <span
+                              className="tp-answer-status"
+                              data-correct={shownCorrect || undefined}
+                            >
+                              {shownCorrect ? "Kamu benar" : "Meleset"}
+                            </span>
+                            {" · "}
                             {initial.mode === "daerah"
                               ? `Kode ${shownAnswer.id} · ${shownAnswer.group}`
                               : worldOf(shownRound.answer)?.series}
@@ -535,19 +546,15 @@ function Game({
                           target="_blank"
                           rel="noreferrer"
                         >
-                          Lihat sumber
+                          <span className="tp-label-long">Lihat sumber</span>
+                          <span className="tp-label-short" aria-hidden>
+                            Sumber
+                          </span>
                           <ArrowUpRight size={16} aria-hidden />
                         </a>
                       </div>
                     )}
                   </div>
-                </div>
-                <div className="tp-question">
-                  <h2>
-                    {initial.mode === "daerah"
-                      ? "Plat ini dari mana?"
-                      : "Ini plat negara mana?"}
-                  </h2>
                 </div>
                 <div
                   className="tp-options"
@@ -608,17 +615,6 @@ function Game({
                     </span>
                   ) : null}
                 </div>
-                <div className="tp-bottom-bar">
-                  <button
-                    className="tp-primary tp-next"
-                    ref={nextRef}
-                    disabled={!selected}
-                    onClick={(e) => advance(e.detail === 0)}
-                  >
-                    {index === 9 ? "Lihat hasil" : "Lanjut"}
-                    <ArrowRight size={16} aria-hidden />
-                  </button>
-                </div>
               </section>
             ) : (
               <section className="tp-result" aria-label="Hasil permainan">
@@ -649,30 +645,6 @@ function Game({
                     <a href={shareLink}>{shareLink}</a>
                   </details>
                 )}
-                <div
-                  className="tp-bottom-bar tp-result-actions"
-                  data-instant={instant || undefined}
-                >
-                  <button
-                    className="tp-primary"
-                    onClick={() => fresh(!!initial.day)}
-                  >
-                    <RotateCcw size={18} aria-hidden />
-                    Main lagi
-                  </button>
-                  <button
-                    className="tp-secondary"
-                    disabled={shareBusy}
-                    onClick={share}
-                  >
-                    {copied ? (
-                      <Check size={18} aria-hidden />
-                    ) : (
-                      <Share2 size={18} aria-hidden />
-                    )}
-                    {shareBusy ? "Sebentar…" : copied ? "Tersalin" : "Bagikan"}
-                  </button>
-                </div>
               </section>
             )}
           </>
@@ -753,6 +725,47 @@ function Game({
               dicari.
             </p>
           </section>
+        )}
+        </div>
+        {tab === "game" && (
+          <div className="tp-bottom-bar">
+            {!done ? (
+              <button
+                className="tp-primary tp-next"
+                ref={nextRef}
+                disabled={!selected}
+                onClick={(e) => advance(e.detail === 0)}
+              >
+                {index === 9 ? "Lihat hasil" : "Lanjut"}
+                <ArrowRight size={16} aria-hidden />
+              </button>
+            ) : (
+              <div
+                className="tp-result-actions"
+                data-instant={instant || undefined}
+              >
+                <button
+                  className="tp-primary"
+                  onClick={() => fresh(!!initial.day)}
+                >
+                  <RotateCcw size={18} aria-hidden />
+                  Main lagi
+                </button>
+                <button
+                  className="tp-secondary"
+                  disabled={shareBusy}
+                  onClick={share}
+                >
+                  {copied ? (
+                    <Check size={18} aria-hidden />
+                  ) : (
+                    <Share2 size={18} aria-hidden />
+                  )}
+                  {shareBusy ? "Sebentar…" : copied ? "Tersalin" : "Bagikan"}
+                </button>
+              </div>
+            )}
+          </div>
         )}
         <Sheet
           open={sourcesOpen}
