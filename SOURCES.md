@@ -67,7 +67,7 @@ Format reference: [Kakorlantas NRKB pilihan decision](https://k3i.korlantas.polr
 
 ## World designs
 
-Each illustration has a primary authority reference and a Wikipedia cross-check. These are **simplified examples**, not legal replicas. Generic Arial replaces national fonts. No security marks, coat of arms, manufacturer stamps, copied photos, or national emblems are reproduced. EU stars are represented by twelve dots. Blue/yellow/red shades are approximate screen colours. Physical size is represented only as an aspect ratio. No legal fabrication specification is claimed.
+Each illustration has a primary authority reference and a Wikipedia cross-check. These are **simplified examples**, not legal replicas. Licensed D-DIN substitutes for national fonts; details and limitations are below. No security marks, coat of arms, manufacturer stamps, copied photos, or national emblems are reproduced. EU stars use twelve five-point shapes. Blue/yellow/red shades are approximate screen colours. Physical size is represented only as an aspect ratio. No legal fabrication specification is claimed.
 
 Shared EU layout reference: [Council Regulation (EC) No 2411/98](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:31998R2411). Norway uses N without the EU dot ring; its flag is omitted.
 
@@ -106,7 +106,7 @@ Additional format references: [RDW series 11, GBB-01-B](https://www.rdw.nl/parti
 - Australian entry represents **New South Wales**, not a uniform nationwide design. The reveal says so. New Zealand uses ordinary white plates, not personalised or historic series.
 - UK entry represents the Great Britain post-2001 rear plate; Northern Ireland patterns and optional flags are omitted.
 - Italy uses the post-1999 rear design with the optional right-band province field left empty. Seals and province emblems are omitted.
-- Austria omits decorative national stripes and coat of arms. Denmark omits the red outline. France omits its regional logo. Lithuania omits the Vytis emblem.
+- Austria omits its coat of arms; its top/bottom stripes are rendered. Denmark includes the red inner outline. France omits its regional logo. Lithuania omits the Vytis emblem.
 - Source presence is tested automatically. It does not substitute for rechecking official regulations when refreshing this dataset.
 
 ## Licence notes
@@ -119,3 +119,49 @@ Registration codes, colour/layout facts and short patterns are transcribed as fa
 - Confirm current DH and Papua allocations against official regional publications.
 - Recheck international designs when rules or series change; retain the illustrated series rather than silently replacing it.
 - Validate source access and any revised registration areas before publishing.
+
+## Pressed plate renderer (14 October 2026)
+
+The Indonesian blank uses the **430 × 135 mm** passenger-vehicle dimensions and two-row construction described by [Polda Kepri's TNKB procedure](https://pid.kepri.polri.go.id/prosedur-pelayanan-tanda-nomor-kendaraan-bermotor-tnkb/), paragraphs on aluminium, dimensions and validity. That 2019 source documents the old black/white model. The current private model uses the white/black rule from [Korlantas's change announcement](https://korlantas.polri.go.id/plat-nomor-kendaraan-pribadi-bakal-berubah-warna-dasar-putih-tulisan-hitam-ini-penjelasannya/). `indonesianModels` contains both presentations. Example expiry values are illustrative, including on lookup results; they do not describe a real registration's validity.
+
+D-DIN and D-DIN Condensed were commissioned by Datto from Monotype as DIN 1451 alternatives. [The publisher's font repository](https://github.com/amcchord/datto-d-din) supplies unchanged normal, condensed regular and condensed bold outlines, WOFF2 files, [copyright and SIL OFL 1.1](https://github.com/amcchord/datto-d-din/blob/main/COPYING.txt), and [FONTLOG](https://github.com/amcchord/datto-d-din/blob/main/FONTLOG.txt). These are bundled in `src/fonts/tebak-plat/`. `plate-glyphs.ts` embeds the original outlines for the characters used by the illustrations. It does not redraw or alter the font; browser glyphs are paths to prevent a font swap or platform-dependent fallback. The craft copy includes the full licence. Font files were downloaded on 2026-10-14.
+
+The following layout tokens are in `plate-designs.ts`; colour, ratio, band code, caption and right band come from the existing verified dataset and the primary/cross-check references above. National lettering systems remain **reference designs**. The render families below are licensed visual substitutes, not claims to reproduce proprietary or statutory typefaces. Bump-map lighting, the 3% rim inset, brush grain and pointer sheen are illustration parameters rather than legal fabrication specifications. Official security seals and emblems remain omitted.
+
+| Entry | Ratio | Face / lettering | Left / right bands | Other layout | Render family |
+| --- | --- | --- | --- | --- | --- |
+| GB | 520:111 | Yellow / black | None | Post-2001 rear; Charles Wright proportions | D-DIN |
+| FR | 520:110 | White / black | F / 75 | SIV; regional logo omitted | D-DIN Condensed |
+| DE | 520:110 | White / black | D / none | FE-Schrift reference; seals omitted | D-DIN |
+| NL | 520:110 | Yellow / black | NL / none | GAIK; RDW letter spacing reference | D-DIN Condensed |
+| ES | 520:110 | White / black | E / none | National series since 2000 | D-DIN Condensed |
+| BE | 520:110 | White / burgundy | B / none | DIV European series | D-DIN Condensed |
+| IE | 520:110 | White / black | IRL / none | Irish county caption above registration | D-DIN Condensed |
+| PT | 520:110 | White / black | P / none | 2020; no date band | D-DIN Condensed |
+| IT | 520:110 | White / black | I / empty blue | Post-1999; province optional | D-DIN Condensed |
+| SE | 520:111 | White / black | S / none | Modern single row | D-DIN |
+| FI | 442:118 | White / black | FIN / none | EU single-row format | D-DIN |
+| NO | 520:110 | White / black | N / none | No EU stars; flag omitted | D-DIN |
+| DK | 520:110 | White / black | DK / none | Red inner outline, authority PDF above | D-DIN |
+| AT | 520:120 | White / black | A / none | Thin red-white-red top/bottom stripe, cross-check above | D-DIN |
+| CZ | 520:110 | White / black | CZ / none | Single row | D-DIN Condensed |
+| LU | 520:110 | Yellow / black | L / none | Two-letter series | D-DIN |
+| EE | Existing 4.6018:1 | White / black | EST / none | Height ambiguity retained, not asserted as mm | D-DIN |
+| LT | 520:110 | White / black | LT / none | Vytis omitted | D-DIN |
+| NZ | 360:124 | White / black | None | Ordinary 2001 three-letter series | D-DIN |
+| AU | Existing 2.7761:1 | Yellow / black | None | NSW general issue, state caption | D-DIN Condensed |
+
+EU bands now use twelve five-point stars arranged according to the [EU shared layout regulation](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:31998R2411). A renderer with no verified dataset entry or no registered layout returns no plate. Country options are chosen in a presentation layer by matching face and ink first, then band presence and ratio. Original round generation, daily plate sequences, answers, scoring and datasets are preserved. Three newly sourced red-lettered designs below now serve as Belgium distractors. They are kept separately from the original v1 answer pool to preserve existing daily plate sequences.
+
+
+### Additional red-lettered country examples
+
+Added at the user's request on 2026-10-14. Existing datasets are unchanged. These three designs are available in the Plate craft demo and as country distractors. They are not silently presented as permanent private plates. The existing 20-country daily answer pool stays stable.
+
+| Country / selected class | Layout | Primary source | Format/design cross-check |
+| --- | --- | --- | --- |
+| Poland / temporary and export | White, red characters, EU band PL, 520:114; `W1 2345` example | [Polish registration regulation, 8 Nov 2024, §27(9), §28 and Annex 12](https://eli.gov.pl/api/acts/DU/2024/1709/text.html) | [Polish temporary/export plates](https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_Poland#Temporary_and_export_plates) |
+| Romania / short-term provisional | White, red characters, EU band RO, 520:112; `B 012345` example | [Romanian MAI provisional authorisation / red numbers](https://hub.mai.gov.ro/serviciu/view?id=77), [MAI plate size schedule](https://tm.prefectura.mai.gov.ro/permise-auto-si-inmatriculari/) | [Romanian short-term temporary plates](https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_Romania#Short-term_temporary_plates), including leading zero followed by a non-zero digit |
+| Bulgaria / repeater plate for a luggage rack | White, red characters, EU band BG, wide 520:110; `CA 11234 AB` example | [Bulgarian MVR third-plate service](https://mvr.bg/opp/административни-услуги/услуги-по-регистрация-на-пс/предоставяне-на-трета-регистрационна-табела-за-превозно-средство), which specifies the extra digit | [Bulgarian repeater plates since June 2015](https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_Bulgaria#Repeater_plates), colour and format |
+
+These use D-DIN as a licensed substitute, screen-red `oklch(0.43 0.15 25)` as an approximation, and omit official security seals. Bulgarian letters are restricted to shapes shared with Latin; this example is a repeater plate, not the black-lettered Bulgarian dealer/transit type. Latvian transit/dealer colours were not sufficiently confirmed and no Latvian design was added.

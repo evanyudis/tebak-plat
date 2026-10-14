@@ -27,6 +27,8 @@ import { receiptFont } from "./font";
 import { worldPlates } from "./data/world-plates";
 import { idPlates } from "./data/id-plates";
 import { Plate } from "./plate";
+import { matchCountryOptions } from "./plate-choices";
+import { plateExamples } from "./plate-examples";
 import { PlateDeal } from "./craft/plate-deal";
 import { PlateReveal } from "./craft/plate-reveal";
 import { StreakCounter } from "./craft/streak-counter";
@@ -140,7 +142,9 @@ function Game({
   onConfig: (config: Config) => void;
 }) {
   const rounds = useMemo(
-    () => makeRounds(initial.mode, initial.seed),
+    () => makeRounds(initial.mode, initial.seed).map((round) =>
+      initial.mode === "negara" ? matchCountryOptions(round) : round,
+    ),
     [initial.mode, initial.seed],
   );
   const [results, setResults] = useState<boolean[]>([]);
@@ -490,9 +494,7 @@ function Game({
                           instant={instant}
                           front={<Plate text={round.plate} world={world} />}
                           back={
-                            <div
-                              className={`tp-answer-paper ${receiptFont.className}`}
-                            >
+                            <div className="tp-answer-paper">
                               <span>
                                 {selected === round.answer
                                   ? "✓ BENAR!"
@@ -738,6 +740,9 @@ function Game({
               {lookupResult &&
                 (lookupResult.ok ? (
                   <>
+                    <div className="tp-lookup-plate">
+                      <Plate text={lookupResult.normalized} />
+                    </div>
                     <p className="tp-eyebrow">{lookupResult.normalized}</p>
                     <h3>{lookupResult.entry.name}</h3>
                     <p>{lookupResult.entry.scope.join(" · ")}</p>
@@ -781,7 +786,7 @@ function Game({
             <h2>Asalnya jelas, tebakannya boleh ngawur.</h2>
             <p>
               {idPlates.length} kode daerah dan {worldPlates.length} negara.
-              Sumber dicek 13 Oktober 2026. Nomor plat dibuat untuk permainan
+              Sumber dicek 13–14 Oktober 2026. Nomor plat dibuat untuk permainan
               dan bukan data kendaraan.
             </p>
             <p>
@@ -804,7 +809,7 @@ function Game({
               >
                 Korlantas · perubahan warna ↗
               </a>
-              {worldPlates.map((p) => (
+              {plateExamples.map((p) => (
                 <a
                   key={p.id}
                   href={p.source.url}

@@ -115,7 +115,7 @@ test("craft components render, interact and copy standalone code", async ({
   await expect(
     page.getByRole("heading", { name: "A little bit of craft." }),
   ).toBeVisible();
-  await expect(page.locator("article")).toHaveCount(5);
+  await expect(page.locator("article")).toHaveCount(6);
   await page.getByRole("button", { name: "Flip plate" }).click();
   await expect(
     page.locator("article").nth(1).getByText("SURABAYA", { exact: true }),
@@ -213,7 +213,7 @@ test("production game reloads offline and keeps lookup browser-local", async ({
   await page.reload();
   await expect(page.locator(".tp-options button")).toHaveCount(4);
   await page.getByRole("button", { name: "Tebak negara", exact: true }).click();
-  await expect(page.locator("svg.tp-world-plate")).toBeVisible();
+  await expect(page.locator("svg[data-plate-model]")).toBeVisible();
   await page
     .getByRole("button", { name: "Cek plat kamu", exact: true })
     .click();
@@ -238,7 +238,7 @@ test("keyboard mode switch resets the game and skips thumb animation", async ({
   await country.focus();
   await page.keyboard.press("Enter");
   await expect(country).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("svg.tp-world-plate")).toBeVisible();
+  await expect(page.locator("svg[data-plate-model]")).toBeVisible();
   await expect(page.locator(".tp-stats")).toContainText("Benar0/10");
   const thumb = page
     .getByRole("group", { name: "Mode permainan" })
@@ -247,4 +247,43 @@ test("keyboard mode switch resets the game and skips thumb animation", async ({
     await thumb.evaluate((node) => getComputedStyle(node).transitionDuration),
   ).toBe("0s");
   await expect(page).toHaveURL(/mode=negara/);
+});
+
+test("pressed plate has fixed geometry, static reduced motion, lookup reuse and a copyable craft entry", async ({ page, context }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tebak-plat?cek=B1459ZOD");
+  const plate = page.locator(".tp-lookup-plate svg");
+  await expect(plate).toHaveAttribute("viewBox", "0 0 430 135");
+  await expect(plate).toHaveAttribute("aria-label", /B 1459 ZOD/);
+  const box = (await plate.boundingBox())!;
+  expect(box.width / box.height).toBeCloseTo(430 / 135, 2);
+  await plate.hover();
+  await page.mouse.move(box.x + box.width - 5, box.y + 5);
+  const still = await plate.evaluate((element) => getComputedStyle(element).transform);
+  expect(still === "none" || still === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
+  await page.getByRole("button", { name: "Ganti tema" }).click();
+  expect((await new AxeBuilder({ page }).include(".tp-lookup").analyze()).violations).toEqual([]);
+  await page.goto("/craft");
+  const entry = page.locator("article").filter({ has: page.getByRole("heading", { name: "Pressed aluminium plate" }) });
+  await entry.getByLabel("Plate model").selectOption("legacy");
+  await expect(entry.locator("svg[data-plate-model]")).toHaveAttribute("data-plate-model", "legacy");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await entry.getByRole("button", { name: "Copy code", exact: true }).click();
+  const code = await page.evaluate(() => navigator.clipboard.readText());
+  expect(code).toContain("export function Plate(");
+  expect(code).toContain("feSpecularLighting");
+  expect(code).toContain("SIL OPEN FONT LICENSE");
+  expect(code).toContain("File: plate-glyphs.ts");
+});
+
+test("revealed answer text passes AA in both themes", async ({ page }) => {
+  for (const dark of [false, true]) {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/tebak-plat?d=2026-10-14");
+    if (dark) await page.getByRole("button", { name: "Ganti tema" }).click();
+    await page.locator(".tp-options button").first().click();
+    await expect(page.locator(".tp-answer-paper")).toBeVisible();
+    const audit = await new AxeBuilder({ page }).include(".tp-answer-paper").withRules(["color-contrast"]).analyze();
+    expect(audit.violations).toEqual([]);
+  }
 });
