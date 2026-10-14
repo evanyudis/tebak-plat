@@ -221,6 +221,15 @@ test("wrong answers reset streak and rapid repeated selection scores once", asyn
         "Meleset. Yang benar",
       );
       await expect(page.getByLabel("Streak 0", { exact: true })).toBeVisible();
+      await expect(page.locator(".tp-answer-text")).toContainText("Jawaban benar");
+      const correct = await page.locator('[data-status="correct"]').evaluate(
+        (node) => getComputedStyle(node).backgroundColor,
+      );
+      const wrong = await page.locator('[data-status="wrong"]').evaluate(
+        (node) => getComputedStyle(node).backgroundColor,
+      );
+      expect(correct).not.toBe(wrong);
+      await expect(page.locator('[data-status="quiet"]').first()).toHaveCSS("opacity", "0.5");
     }
     await page.getByRole("button", { name: "Lanjut" }).click();
   }
@@ -839,6 +848,8 @@ test("daily chip toggles visibly and navigation uses secondary buttons", async (
   const daily = page.getByRole("button", { name: "Harian", exact: true });
   await expect(daily).toBeEnabled();
   await expect(daily).toHaveAttribute("aria-pressed", "false");
+  const switchBox = await page.getByRole("group", { name: "Mode permainan" }).boundingBox();
+  expect((await daily.boundingBox())!.height).toBe(switchBox!.height);
   const inactive = await daily.evaluate(
     (node) => getComputedStyle(node).backgroundColor,
   );
@@ -896,7 +907,10 @@ test("finishing daily locks its chip after replay and reload, without locking an
       exact: true,
     });
     await expect(next).toBeFocused();
-    if (i === 9) await expect(daily).toBeDisabled();
+    if (i === 9) {
+      await expect(daily).toBeDisabled();
+      await expect(page.locator(".tp-score")).toContainText("Selesai");
+    }
     await page.keyboard.press("Enter");
   }
   await page.getByRole("button", { name: "Main lagi", exact: true }).click();

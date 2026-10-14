@@ -12,6 +12,8 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
+  CalendarDays,
+  CalendarCheck2,
   Check,
   Moon,
   RotateCcw,
@@ -456,6 +458,11 @@ function Game({
                         : "Main tantangan hari ini"
                   }
                 >
+                  {dailyCompleted ? (
+                    <CalendarCheck2 size={18} aria-hidden />
+                  ) : (
+                    <CalendarDays size={18} aria-hidden />
+                  )}
                   Harian
                 </button>
               </nav>
@@ -488,6 +495,7 @@ function Game({
                     <span className="tp-score">
                       {current.score} benar
                       {initial.day ? ` · ${dateLabel(initial.day)}` : ""}
+                      {initial.day && dailyCompleted ? " · Selesai" : ""}
                     </span>
                   </div>
                   <div className="tp-streak">
@@ -537,28 +545,17 @@ function Game({
                       <div className="tp-answer-card">
                         <div className="tp-answer-text">
                           <strong>
-                            {shownCorrect ? (
-                              <Check size={16} aria-hidden />
-                            ) : (
-                              <X size={16} aria-hidden />
-                            )}
                             {shownAnswer.name}
                           </strong>
                           <span>
-                            <span
-                              className="tp-answer-status"
-                              data-correct={shownCorrect || undefined}
-                            >
-                              {shownCorrect ? "Kamu benar" : "Meleset"}
-                            </span>
-                            {" · "}
+                            {shownCorrect ? "Betul" : "Jawaban benar"}
                             {initial.mode === "daerah"
-                              ? `Kode ${shownAnswer.id} · ${shownAnswer.group}`
-                              : worldOf(shownRound.answer)?.series}
+                              ? ` · Kode ${shownAnswer.id}`
+                              : ""}
                           </span>
                         </div>
                         <a
-                          className="tp-secondary tp-answer-source"
+                          className="tp-text-button tp-answer-source"
                           href={shownAnswer.source.url}
                           target="_blank"
                           rel="noreferrer"
