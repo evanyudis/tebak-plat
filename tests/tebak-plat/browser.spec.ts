@@ -322,11 +322,6 @@ test("one control row, one primary action and the first plate above the fold", a
     expect(toggle!.width).toBeGreaterThanOrEqual(44);
     expect(toggle!.height).toBeGreaterThanOrEqual(44);
     expect(toggle!.x - (title!.x + title!.width)).toBeLessThan(8);
-    expect(await header.evaluate((n) => getComputedStyle(n).position)).toBe(
-      "sticky",
-    );
-    const bar = await page.locator(".tp-bottom-bar").boundingBox();
-    expect(Math.round(bar!.y + bar!.height)).toBe(viewport.height);
     await expect(page.locator("main .tp-primary")).toHaveCount(1);
     await expect(page.locator(".tp-game-toolbar")).toHaveCount(1);
     await expect(
@@ -379,17 +374,11 @@ test("answer tags and changing rounds keep the layout stable", async ({
         }),
       );
   const baseline = await bounds();
-  const stage = () =>
-    page.locator(".tp-stage").evaluate((node) => {
-      const r = node.getBoundingClientRect();
-      return [r.y, r.width, r.height];
-    });
-  const stageBaseline = await stage();
   for (let i = 0; i < 10; i++) {
     await page.locator(".tp-options button").first().click();
-    // The answer card opens below the plate; the plate itself never moves.
-    await expect(page.locator(".tp-answer[data-open]")).toHaveCount(1);
-    await expect.poll(stage).toEqual(stageBaseline);
+    // The answer card takes the question's slot under the plate, so nothing moves.
+    await expect(page.locator(".tp-prompt[data-answered]")).toHaveCount(1);
+    expect(await bounds()).toEqual(baseline);
     const tags = await page
       .locator(".tp-option-result")
       .evaluateAll((nodes) =>
@@ -764,4 +753,56 @@ test("the old plate leaves with its own content before the next one enters", asy
       ["daerah-1", expect.stringContaining(rounds[1].plate)],
     ]);
   }
+});
+
+test("game and result fit one fixed viewport with the CTA and footer pinned to the bottom", async ({
+  page,
+}) => {
+  const layout = () =>
+    page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const box = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect();
+      const body = document.querySelector(".tp-body")!;
+      return {
+        pageScroll: document.scrollingElement!.scrollHeight - innerHeight,
+        bodyOverflow: body.scrollHeight - body.clientHeight,
+        header: Math.round(box(".tp-header").top),
+        footer: Math.round(box(".tp-footer").bottom),
+        ctaAboveFooter:
+          box(".tp-bottom-bar").bottom <= box(".tp-footer").top + 0.5,
+        height: innerHeight,
+      };
+    });
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 375, height: 667 },
+    { width: 390, height: 844 },
+    { width: 1280, height: 800 },
+  ])
+    for (const mode of ["daerah", "negara"]) {
+      await page.setViewportSize(viewport);
+      await page.goto(`/tebak-plat?d=2026-10-13&mode=${mode}`);
+      await page.locator(".tp-app[data-ready=true]").waitFor();
+      const states = [await layout()];
+      await page.locator(".tp-options button").nth(1).click();
+      states.push(await layout());
+      // Answering never changes how much the middle area needs.
+      expect(states[1].bodyOverflow).toBe(states[0].bodyOverflow);
+      for (let i = 0; i < 10; i++) {
+        if (i) await page.locator(".tp-options button").first().click();
+        await page.locator(".tp-next").click();
+      }
+      await expect(page.locator(".tp-summary")).toBeVisible();
+      states.push(await layout());
+      for (const state of states) {
+        expect(state.pageScroll).toBe(0);
+        expect(state.header).toBe(0);
+        expect(state.footer).toBe(state.height);
+        expect(state.ctaAboveFooter).toBe(true);
+        // Only the smallest supported phone may scroll, and only inside the middle area.
+        if (viewport.height > 568) expect(state.bodyOverflow).toBe(0);
+      }
+    }
 });
