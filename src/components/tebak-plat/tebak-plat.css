@@ -181,6 +181,29 @@ body:has(.tp-screen) {
   margin-inline: calc(-1 * var(--tp-gutter));
   padding: 0 var(--tp-gutter) 8px;
 }
+/* The stage takes whatever height the fixed screen has left, so a larger frame never adds scroll.
+   The cap floor (160px) stays above the tallest deck (Australia, ~156px with padding) so growth never clips a plate. */
+.tp-body:has(> .tp-game) {
+  display: flex;
+  flex-direction: column;
+}
+.tp-body > .tp-game {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.tp-game > * {
+  flex-shrink: 0;
+}
+.tp-game > .tp-stage {
+  flex-grow: 1;
+  max-height: clamp(160px, 26dvh, 220px);
+}
+@media (min-width: 521px) {
+  .tp-game > .tp-stage {
+    max-height: clamp(160px, 32dvh, 300px);
+  }
+}
 /* Scroll edge: fades the bottom only while more content sits below; inactive when nothing overflows. */
 @property --tp-edge {
   syntax: "<length>";
@@ -930,6 +953,11 @@ html:has(.tp-sheet[open]) {
   .tp-keyboard-hint {
     display: inline;
   }
+  /* Same height with or without the hint, so the growing stage doesn't jump on the first answer. */
+  .tp-feedback {
+    min-height: 24px;
+    line-height: 24px;
+  }
 }
 .tp-options button:focus-visible .tp-option-number {
   display: grid;
@@ -971,8 +999,8 @@ html:has(.tp-sheet[open]) {
     padding: 8px;
   }
   .tp-options button {
-    min-height: 68px;
-    padding: 10px 16px;
+    min-height: 60px;
+    padding: 8px 16px;
   }
 }
 @media (min-width: 521px) {
@@ -1018,8 +1046,13 @@ html:has(.tp-sheet[open]) {
     min-height: 48px;
     padding-block: 8px;
   }
+}
+@media (max-height: 760px) {
   .tp-app .tp-keyboard-hint {
     display: none;
+  }
+  .tp-app .tp-feedback {
+    min-height: 0;
   }
 }
 @media (max-height: 600px) {
