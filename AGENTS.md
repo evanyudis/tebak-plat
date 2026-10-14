@@ -1,1 +1,1 @@
-Before any UI/motion work, read every .agents/skills/emil-*/SKILL.md and follow it.
+Before any UI/motion work, read every SKILL.md under .agents/skills/ and follow it.
