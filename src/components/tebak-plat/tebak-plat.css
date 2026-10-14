@@ -302,16 +302,10 @@ html.dark .tp-dark-icon {
 .tp-deck {
   position: relative;
   width: min(100%, 390px);
-}
-.tp-deck-under {
-  position: absolute;
-  inset: 0 2px;
-  border-radius: 12px;
-  background: color-mix(in oklab, var(--home-ink) 12%, var(--home-bg));
-  transform: rotate(4deg) translateY(3px);
+  max-width: 390px;
 }
 .tp-plate-size {
-  aspect-ratio: 430 / 135;
+  height: 100%;
   width: 100%;
 }
 .tp-lookup-plate {

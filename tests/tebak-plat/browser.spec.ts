@@ -287,3 +287,74 @@ test("revealed answer text passes AA in both themes", async ({ page }) => {
     expect(audit.violations).toEqual([]);
   }
 });
+
+test("plate geometry stays concentric at three widths and two pixel densities", async ({ browser }) => {
+  for (const width of [320, 768, 1280]) for (const deviceScaleFactor of [1, 2]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await page.goto("/craft/plate-geometry?debug=1");
+    await page.evaluate(() => document.fonts.ready);
+    const measurements = await page.locator("[data-geometry-example] svg").evaluateAll((elements) => elements.map((element) => {
+      const svg = element as SVGSVGElement;
+      const { width, height } = svg.viewBox.baseVal;
+      const rim = svg.querySelector<SVGRectElement>("[data-plate-rim]")!;
+      const stroke = Number(rim.getAttribute("stroke-width"));
+      const registration = svg.querySelector<SVGTextElement>('[data-plate-row="registration"]')!;
+      const validity = svg.querySelector<SVGTextElement>('[data-plate-row="validity"]');
+      const bands = [...svg.querySelectorAll<SVGRectElement>("[data-plate-band]")];
+      const rivets = [...svg.querySelectorAll<SVGCircleElement>("[data-plate-rivet]")];
+      const inset = rim.x.baseVal.value - stroke / 2;
+      const faceTop = rim.y.baseVal.value + stroke / 2;
+      const faceBottom = rim.y.baseVal.value + rim.height.baseVal.value - stroke / 2;
+      const backing = svg.querySelector<SVGRectElement>("[data-plate-backdrop]")!;
+      const box = svg.getBoundingClientRect();
+      return {
+        width, height,
+        insets: [inset, rim.y.baseVal.value - stroke / 2, width - rim.x.baseVal.value - rim.width.baseVal.value - stroke / 2, height - rim.y.baseVal.value - rim.height.baseVal.value - stroke / 2],
+        bandClear: bands.every((band) => band.y.baseVal.value >= faceTop && band.y.baseVal.value + band.height.baseVal.value <= faceBottom && band.x.baseVal.value >= rim.x.baseVal.value + stroke / 2 && band.x.baseVal.value + band.width.baseVal.value <= rim.x.baseVal.value + rim.width.baseVal.value - stroke / 2),
+        rivetClear: rivets.every((rivet) => rivet.cy.baseVal.value - rivet.r.baseVal.value > faceTop),
+        rivetSymmetry: rivets.length === 0 || Math.abs(rivets[0].cx.baseVal.value + rivets[1].cx.baseVal.value - width) < 0.01,
+        anchor: registration.getAttribute("text-anchor"), baseline: registration.getAttribute("dominant-baseline"),
+        centre: registration.x.baseVal.getItem(0).value,
+        expectedCentre: (6 + (bands.some((band) => band.dataset.plateBand === "left") ? 45 : 0) + width - 6 - (bands.some((band) => band.dataset.plateBand === "right") ? 45 : 0)) / 2,
+        validityBottomGap: validity ? faceBottom - (validity.y.baseVal.getItem(0).value + 8.5) : null,
+        backingRatio: backing.width.baseVal.value / backing.height.baseVal.value,
+        renderRatio: box.width / box.height,
+        debug: !!svg.querySelector("[data-plate-debug]"),
+        explicitFilters: [...svg.querySelectorAll("filter")].every((filter) => filter.getAttribute("filterUnits") === "userSpaceOnUse" && Number(filter.getAttribute("width")) === width && Number(filter.getAttribute("height")) === height),
+      };
+    }));
+    expect(measurements.map(({ width, height }) => [width, height])).toEqual([[430, 135], [520, 110], [305, 152]]);
+    for (const geometry of measurements) {
+      expect(geometry.insets).toEqual([4, 4, 4, 4]);
+      expect(geometry.bandClear).toBe(true);
+      expect(geometry.rivetClear && geometry.rivetSymmetry).toBe(true);
+      expect(geometry.anchor).toBe("middle");
+      expect(geometry.baseline).toBe("central");
+      expect(geometry.centre).toBe(geometry.expectedCentre);
+      if (geometry.validityBottomGap !== null) expect(geometry.validityBottomGap).toBeGreaterThan(6);
+      expect(geometry.backingRatio).toBeCloseTo(geometry.width / geometry.height, 5);
+      expect(geometry.renderRatio).toBeCloseTo(geometry.width / geometry.height, 2);
+      expect(geometry.debug && geometry.explicitFilters).toBe(true);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await context.close();
+  }
+});
+
+test("active backdrop morphs with the plate and reduced motion switches instantly", async ({ page }) => {
+  await page.goto("/craft/plate-geometry?debug=1");
+  const frame = page.locator('[data-geometry-transition] [data-plate-frame]');
+  const before = (await frame.boundingBox())!;
+  await page.getByRole("button", { name: "EU", exact: true }).click();
+  await expect(frame).toHaveAttribute("data-plate-frame", "520 110");
+  const during = (await frame.boundingBox())!;
+  expect(during.height).toBeGreaterThan(before.width * 110 / 520);
+  await expect.poll(async () => (await frame.boundingBox())!.height).toBeCloseTo(before.width * 110 / 520, 0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "US", exact: true }).click();
+  await expect(frame).toHaveAttribute("data-plate-frame", "305 152");
+  expect((await frame.boundingBox())!.height).toBeCloseTo(before.width * 152 / 305, 0);
+  await expect(frame.locator('[data-plate-backdrop]')).toHaveAttribute("width", "305");
+  await expect(frame.locator('[data-plate-backdrop]')).toHaveAttribute("height", "152");
+});
