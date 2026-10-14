@@ -1,0 +1,51 @@
+"use client";
+import {
+  m,
+  LazyMotion,
+  domAnimation,
+  useAnimationControls,
+  useReducedMotion,
+} from "motion/react";
+import { useEffect, type ReactNode } from "react";
+
+/** Copy this file into any React app with `motion` installed. */
+export function PlateDeal({
+  children,
+  dealKey,
+  instant = false,
+}: {
+  children: ReactNode;
+  dealKey: string;
+  instant?: boolean;
+}) {
+  const reduced = useReducedMotion();
+  const controls = useAnimationControls();
+  useEffect(() => {
+    controls.start({
+      opacity: 1,
+      y: 0,
+      rotate: 0,
+      transition:
+        instant || reduced
+          ? { duration: 0 }
+          : { type: "spring", duration: 0.4, bounce: 0 },
+    });
+    return () => controls.stop();
+  }, [controls, dealKey, instant, reduced]);
+  return (
+    <LazyMotion features={domAnimation}>
+      <m.div
+        key={dealKey}
+        initial={instant || reduced ? false : { opacity: 0, y: -8, rotate: -3 }}
+        animate={controls}
+        onPointerDown={() => {
+          controls.stop();
+          controls.set({ opacity: 1, y: 0, rotate: 0 });
+        }}
+        style={{ position: "relative", width: "100%" }}
+      >
+        {children}
+      </m.div>
+    </LazyMotion>
+  );
+}

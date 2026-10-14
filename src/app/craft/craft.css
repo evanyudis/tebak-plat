@@ -1,0 +1,89 @@
+.tp-craft {
+  padding-bottom: 48px;
+}
+.tp-craft > header {
+  padding: 24px 0 40px;
+}
+.tp-craft > header h1 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin: 12px 0;
+}
+.tp-craft > header > p:last-child {
+  color: var(--home-muted);
+  line-height: 1.65;
+}
+.tp-craft-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+.tp-craft-grid article {
+  border-top: 1px solid var(--home-line);
+  padding-top: 24px;
+}
+.tp-craft-title {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.tp-craft-title > span,
+.tp-craft-title time {
+  color: var(--home-muted);
+  font-size: 13px;
+}
+.tp-craft-title time {
+  margin-left: auto;
+}
+.tp-craft-title h2 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.tp-craft-story {
+  color: var(--home-muted);
+  padding: 12px 0 20px;
+  line-height: 1.65;
+}
+.tp-craft-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 28px 16px;
+  border-radius: 20px;
+  background: var(--tp-stage);
+  min-height: 220px;
+}
+.tp-craft-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+}
+.tp-craft-demo summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+}
+.tp-craft-demo pre {
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--tp-stage);
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  max-height: 440px;
+}
+.tp-craft-demo [role="status"] {
+  font-size: 13px;
+}
+.tp-craft-install {
+  padding-top: 32px;
+  color: var(--home-muted);
+  font-size: 13px;
+  line-height: 1.65;
+}

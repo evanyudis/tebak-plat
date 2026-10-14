@@ -1,0 +1,83 @@
+import fs from "node:fs";
+import path from "node:path";
+import matter from "gray-matter";
+import Link from "next/link";
+import { CraftDemo } from "@/components/tebak-plat/craft/demos";
+import { gameInter } from "@/components/tebak-plat/font";
+import { renderMdx } from "@/lib/content/mdx";
+import "@/components/tebak-plat/tebak-plat.css";
+import "./craft.css";
+export const metadata = {
+  title: "Craft — Evan Yudistira",
+  description:
+    "Five little interactions from Tebak Plat. Try them, then take the code.",
+  robots: { index: false },
+};
+export default async function CraftPage() {
+  const root = fs.existsSync(path.join(process.cwd(), "content/craft"))
+    ? process.cwd()
+    : path.resolve(process.cwd(), "..");
+  const directory = path.join(root, "content/craft");
+  const entries = await Promise.all(
+    fs
+      .readdirSync(directory)
+      .filter((f) => f.endsWith(".mdx"))
+      .sort()
+      .map(async (file) => {
+        const { data, content } = matter(
+          fs.readFileSync(path.join(directory, file), "utf8"),
+        );
+        const source = fs.readFileSync(
+          path.join(
+            root,
+            "src/components/tebak-plat/craft",
+            path.basename(data.file),
+          ),
+          "utf8",
+        );
+        return {
+          title: data.title as string,
+          date: data.date as string,
+          kind: data.kind as string,
+          body: await renderMdx(content),
+          source,
+        };
+      }),
+  );
+  return (
+    <div className={`${gameInter.variable} tp-app`}>
+      <main className="tp-measure tp-craft">
+        <header>
+          <Link className="tp-back" href="/tebak-plat">
+            ← Tebak Plat
+          </Link>
+          <p className="tp-eyebrow">Evan Yudistira · 2026</p>
+          <h1>A little bit of craft.</h1>
+          <p>
+            Five interactions from a game about number plates.
+            <br />
+            Built to feel good. Made to be taken apart.
+          </p>
+        </header>
+        <div className="tp-craft-grid">
+          {entries.map((entry, i) => (
+            <article key={entry.kind}>
+              <div className="tp-craft-title">
+                <span>{String(i + 1).padStart(2, "0")}</span>
+                <h2>{entry.title}</h2>
+                <time dateTime={entry.date}>13 Oct 2026</time>
+              </div>
+              <div className="tp-craft-story">{entry.body}</div>
+              <CraftDemo kind={entry.kind} source={entry.source} />
+            </article>
+          ))}
+        </div>
+        <p className="tp-craft-install">
+          Copy a component into a Next.js app with React and <code>motion</code>{" "}
+          installed. It has no game state or local imports. Fonts inherit from
+          your app; the demos use DotGothic16.
+        </p>
+      </main>
+    </div>
+  );
+}
