@@ -33,9 +33,10 @@ test("mobile daily game, keyboard shortcuts, persisted best, share output and da
     await page.keyboard.press("Enter");
   }
   await expect(
-    page.getByRole("heading", { name: "10 dari 10 benar" }),
-  ).toBeVisible();
-  await expect(page.getByLabel("Hasil permainan")).toContainText("10 / 10");
+    page.getByRole("heading", { name: /^10 dari 10 benar\./ }),
+  ).toBeFocused();
+  await expect(page.getByLabel("Hasil permainan")).toContainText("10/10");
+  await expect(page.locator(".tp-summary-dot[data-correct]")).toHaveCount(10);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "Bagikan", exact: true }).click();
   const clipboard = await page.evaluate(() => navigator.clipboard.readText());
@@ -61,7 +62,8 @@ test("mobile daily game, keyboard shortcuts, persisted best, share output and da
     ).toBeFocused();
     await page.keyboard.press("Enter");
   }
-  await expect(page.locator(".tp-best")).toContainText("Rekor streak 10");
+  await expect(page.locator(".tp-best dt")).toHaveText("Rekor streak");
+  await expect(page.locator(".tp-best dd")).toHaveText("10");
   expect(errors).toEqual([]);
 });
 
@@ -107,7 +109,7 @@ test("country mode, reduced motion, no overflow and source reveal", async ({
       .getByRole("button", { name: answer.name, exact: false })
       .click();
     await expect(
-      page.locator(".tp-answer-paper").getByText(answer.name, { exact: true }),
+      page.locator(".tp-answer-card").getByText(answer.name, { exact: true }),
     ).toBeVisible();
     const transform = await page
       .locator(".tp-plate-size")
@@ -123,7 +125,18 @@ test("country mode, reduced motion, no overflow and source reveal", async ({
       })
       .click();
   }
-  await expect(page.locator(".tp-receipt")).toContainText("10 / 10");
+  await expect(page.locator(".tp-summary")).toContainText("10/10");
+  expect(
+    await page
+      .locator(".tp-summary")
+      .evaluate((node) => getComputedStyle(node).animationName),
+  ).toBe("tp-summary-fade");
+  expect(
+    await page
+      .locator(".tp-summary-dot")
+      .first()
+      .evaluate((node) => getComputedStyle(node).animationName),
+  ).toBe("none");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -141,7 +154,7 @@ test("craft components render, interact and copy standalone code", async ({
   await expect(page.locator("article")).toHaveCount(6);
   await page.getByRole("button", { name: "Flip plate" }).click();
   await expect(
-    page.locator("article").nth(1).getByText("SURABAYA", { exact: true }),
+    page.locator("article").nth(1).getByText("Surabaya", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Add to streak" }).click();
   await expect(page.getByLabel("Streak 1", { exact: true })).toBeVisible();
@@ -192,7 +205,9 @@ test("wrong answers reset streak and rapid repeated selection scores once", asyn
       `${Math.min(i + 1, 2)} benar`,
     );
     if (i === 2) {
-      await expect(page.locator(".tp-feedback")).toContainText("Bukan. Itu");
+      await expect(page.locator(".tp-feedback")).toContainText(
+        "Meleset. Yang benar",
+      );
       await expect(page.getByLabel("Streak 0", { exact: true })).toBeVisible();
     }
     await page.getByRole("button", { name: "Lanjut" }).click();
@@ -351,10 +366,18 @@ test("answer tags and changing rounds keep the layout stable", async ({
       .click();
     if (i < 9) expect(await bounds()).toEqual(baseline);
   }
-  await expect(page.locator("main .tp-primary")).toHaveCount(1);
+  await expect(page.locator("main .tp-primary")).toHaveText("Main lagi");
   await expect(
-    page.getByRole("button", { name: "Bagikan", exact: true }),
-  ).toBeVisible();
+    page.locator(".tp-result-actions .tp-secondary"),
+  ).toHaveText("Bagikan");
+  for (const box of await page
+    .locator(".tp-result-actions button")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().toJSON()),
+    )) {
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.bottom).toBeLessThanOrEqual(844);
+  }
   await expect(page.locator(".tp-share-fallback")).toHaveCount(0);
 });
 
@@ -379,6 +402,7 @@ test("About sheet traps focus, suppresses game shortcuts and restores its trigge
   await expect(sheet.getByRole("link").last()).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(sheet.getByRole("button", { name: "Tutup" })).toBeFocused();
+  await expect(sheet).toHaveCSS("opacity", "1");
   const audit = await new AxeBuilder({ page }).include(".tp-sheet").analyze();
   expect(audit.violations).toEqual([]);
   await page.keyboard.press("Escape");
@@ -439,7 +463,7 @@ test("share falls back to clipboard after native failure and reveals manual text
       },
     }),
   );
-  await page.locator(".tp-result-actions .tp-primary").click();
+  await page.getByRole("button", { name: "Bagikan", exact: true }).click();
   await expect(page.locator(".tp-share-fallback")).toHaveCount(0);
 });
 
@@ -490,9 +514,13 @@ test("revealed answer text passes AA in both themes", async ({ page }) => {
     await page.goto("/tebak-plat?d=2026-10-14");
     if (dark) await page.getByRole("button", { name: "Ganti tema" }).click();
     await page.locator(".tp-options button").first().click();
-    await expect(page.locator(".tp-answer-paper")).toBeVisible();
+    await expect(page.locator(".tp-answer-card")).toBeVisible();
+    await expect(page.locator(".tp-answer-card").locator("..")).toHaveCSS(
+      "opacity",
+      "1",
+    );
     const audit = await new AxeBuilder({ page })
-      .include(".tp-answer-paper")
+      .include(".tp-answer-card")
       .withRules(["color-contrast"])
       .analyze();
     expect(audit.violations).toEqual([]);
