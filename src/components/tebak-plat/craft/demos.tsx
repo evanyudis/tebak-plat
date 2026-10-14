@@ -48,7 +48,7 @@ export function CraftDemo({ kind, source }: { kind: string; source: string }) {
             <PlateReveal
               front={<Plate text="L 1234 AB" />}
               back={
-                <div className="tp-answer-card">
+                <div className="tp-reveal-card">
                   <span className="tp-answer-status" data-correct>
                     <Check size={16} aria-hidden /> Kamu benar
                   </span>

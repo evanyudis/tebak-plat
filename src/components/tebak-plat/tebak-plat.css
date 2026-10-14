@@ -134,22 +134,76 @@ html[data-theme="dark"] .tp-app {
   stroke-width: 2;
 }
 .tp-measure {
-  width: min(34rem, calc(100% - 2rem));
+  --tp-gutter: 16px;
+  width: min(34rem, calc(100% - 2 * var(--tp-gutter)));
   margin-inline: auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+/* Header + main fill the viewport so the bottom bar rests on the screen edge; the footer sits below the fold. */
+.tp-measure > main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));
+}
+.tp-game,
+.tp-result {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+/* Header and bottom bar bleed into the gutter so the translucent material spans the column edge to edge. */
+.tp-header,
+.tp-bottom-bar {
+  position: sticky;
+  z-index: 10;
+  margin-inline: calc(-1 * var(--tp-gutter));
+  padding-inline: var(--tp-gutter);
+  background: color-mix(in oklab, var(--home-bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 .tp-header {
+  top: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: calc(12px + env(safe-area-inset-top, 0px));
-}
-.tp-back {
-  display: inline-flex;
-  align-items: center;
   gap: 8px;
-  min-height: 44px;
-  font-size: var(--tp-secondary);
-  color: var(--home-muted) !important;
+  padding-block: calc(6px + env(safe-area-inset-top, 0px)) 6px;
+}
+.tp-header-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.tp-header-title h1 {
+  font-size: var(--tp-title);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.tp-app .tp-theme-toggle {
+  margin-inline-start: 2px;
+  color: var(--home-muted);
+}
+.tp-header-action {
+  margin-inline-end: -8px;
+}
+.tp-bottom-bar {
+  bottom: 0;
+  margin-top: auto;
+  padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tp-header,
+  .tp-bottom-bar {
+    background: var(--home-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .tp-icon-button {
   border: 0;
@@ -172,17 +226,7 @@ html.dark .tp-dark-icon {
   display: block;
 }
 .tp-intro {
-  padding: 20px 0 24px;
-  text-align: start;
-}
-.tp-intro h1 {
-  font-size: var(--tp-display);
-  line-height: 1.1;
-  letter-spacing: -0.04em;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-.tp-intro p {
+  padding: 4px 0 16px;
   color: var(--home-muted);
   font-size: var(--tp-secondary);
 }
@@ -277,7 +321,7 @@ html.dark .tp-dark-icon {
   max-width: 430px;
   margin-block: 16px 24px;
 }
-.tp-answer-card {
+.tp-reveal-card {
   background: var(--tp-card);
   color: var(--home-ink);
   height: 100%;
@@ -292,12 +336,18 @@ html.dark .tp-dark-icon {
   box-shadow: var(--tp-elevation);
   text-align: center;
 }
-.tp-answer-card > span {
+.tp-reveal-card > span {
   font-size: var(--tp-meta);
   line-height: 1.4;
   color: var(--home-muted);
 }
-.tp-answer-card .tp-answer-status {
+.tp-reveal-card strong {
+  font-size: var(--tp-title);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.tp-answer-status {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -306,21 +356,77 @@ html.dark .tp-dark-icon {
 .tp-answer-status[data-correct] {
   color: var(--home-ink);
 }
-.tp-answer-card strong {
-  font-size: var(--tp-title);
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+/* Rows animate 0fr → 1fr so the card grows to its own content height, never the plate's. */
+.tp-answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 500ms var(--tp-spring);
 }
-.tp-answer-card a {
-  display: inline-flex;
+.tp-answer[data-open] {
+  grid-template-rows: 1fr;
+}
+.tp-answer-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+.tp-answer-card {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 8px;
+  padding: 12px 12px 12px 16px;
+  border-radius: var(--tp-radius-group);
+  background: var(--tp-card);
+  /* Inset ring, because the clip would cut an outer shadow. */
+  box-shadow: inset 0 0 0 var(--tp-hairline) var(--home-line);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 200ms ease-out,
+    transform 500ms var(--tp-spring);
+}
+.tp-answer[data-open] .tp-answer-card {
+  opacity: 1;
+  transform: none;
+}
+.tp-answer-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.tp-answer-text > span {
+  font-size: var(--tp-meta);
+  line-height: 1.4;
+  color: var(--home-muted);
+}
+.tp-answer-text strong {
+  font-size: var(--tp-body);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.tp-answer-text > span:last-child {
+  overflow-wrap: anywhere;
+}
+.tp-app .tp-answer-source {
+  flex: none;
   min-height: 44px;
-  margin-block: -8px;
-  font-size: var(--tp-secondary);
-  text-decoration: underline;
-  text-decoration-thickness: from-font;
-  text-underline-offset: 3px;
+  padding: 0 14px 0 16px;
+  gap: 4px;
+  font-size: var(--tp-secondary) !important;
+}
+.tp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .tp-question {
   padding: 20px 0 16px;
@@ -467,11 +573,7 @@ html.dark .tp-dark-icon {
   padding: 0 8px;
   transition: transform var(--home-hover-dur) var(--home-ease);
 }
-.tp-about-link {
-  padding-top: 16px;
-  color: var(--home-muted);
-}
-.tp-about-link button {
+.tp-footer .tp-text-button {
   padding-inline: 0;
 }
 .tp-footer {
@@ -495,7 +597,6 @@ html.dark .tp-dark-icon {
 .tp-result-actions {
   display: grid;
   gap: 8px;
-  margin-top: 16px;
   animation: tp-rise 500ms var(--tp-spring) 60ms both;
 }
 @keyframes tp-rise {
@@ -741,7 +842,6 @@ html:has(.tp-sheet[open]) {
     display: grid;
   }
   .tp-text-button:hover,
-  .tp-back:hover,
   .tp-footer a:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -759,12 +859,6 @@ html:has(.tp-sheet[open]) {
   transition: none !important;
 }
 @media (min-width: 521px) {
-  .tp-header {
-    padding-top: env(safe-area-inset-top, 0px);
-  }
-  .tp-intro {
-    padding: 8px 0 12px;
-  }
   .tp-game-toolbar {
     margin-bottom: 12px;
   }
@@ -788,12 +882,6 @@ html:has(.tp-sheet[open]) {
   }
 }
 @media (max-width: 520px) {
-  .tp-header {
-    padding-top: env(safe-area-inset-top, 0px);
-  }
-  .tp-intro {
-    padding: 8px 0 16px;
-  }
   .tp-game-toolbar {
     margin-bottom: 12px;
   }
@@ -819,12 +907,6 @@ html:has(.tp-sheet[open]) {
     min-height: 44px;
     padding-block: 8px;
   }
-  .tp-next-bar {
-    position: sticky;
-    bottom: 0;
-    padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
-    background: var(--home-bg);
-  }
   .tp-footer {
     font-size: var(--tp-secondary);
   }
@@ -838,7 +920,11 @@ html:has(.tp-sheet[open]) {
   .tp-result-actions {
     animation: tp-fade 200ms ease-out both !important;
   }
-  .tp-app *:not(.tp-summary, .tp-result-actions),
+  .tp-answer-card {
+    transform: none !important;
+    transition: opacity 200ms ease-out !important;
+  }
+  .tp-app *:not(.tp-summary, .tp-result-actions, .tp-answer-card),
   .tp-app *::before,
   .tp-app *::after {
     animation: none !important;

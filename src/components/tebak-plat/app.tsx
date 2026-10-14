@@ -11,6 +11,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   Check,
   Moon,
   RotateCcw,
@@ -26,7 +27,6 @@ import { PlateFrame } from "./plate-frame";
 import { matchCountryOptions } from "./plate-choices";
 import { plateExamples } from "./plate-examples";
 import { PlateDeal } from "./craft/plate-deal";
-import { PlateReveal } from "./craft/plate-reveal";
 import { StreakCounter } from "./craft/streak-counter";
 import { ModeSwitch } from "./craft/mode-switch";
 import { Sheet } from "./sheet";
@@ -52,6 +52,8 @@ export type Config = {
   friend: boolean[] | null;
   navigation?: number;
 };
+/** The craft notes now live in the portfolio Playground; `/craft` stays routable but unlinked. */
+const SHOW_CRAFT_LINK = false;
 const MODES = [
   { value: "daerah", label: "Indonesia" },
   { value: "negara", label: "Dunia" },
@@ -148,6 +150,11 @@ function Game({
   const [results, setResults] = useState<boolean[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
+  const [dealing, setDealing] = useState(false);
+  const [answered, setAnswered] = useState<{
+    index: number;
+    choice: string;
+  } | null>(null);
   const [best, setBest] = useState(0);
   const [tab, setTab] = useState<"game" | "lookup">(
     initial.lookup ? "lookup" : "game",
@@ -171,10 +178,18 @@ function Game({
   const done = index === rounds.length;
   const round = rounds[Math.min(index, rounds.length - 1)];
   const answer = round.options.find((p) => p.id === round.answer)!;
-  const world =
+  const worldOf = (id: string) =>
     initial.mode === "negara"
-      ? worldPlates.find((p) => p.id === round.answer)
+      ? worldPlates.find((p) => p.id === id)
       : undefined;
+  const world = worldOf(round.answer);
+  const frameWorld =
+    dealing && index > 0 ? worldOf(rounds[index - 1].answer) : world;
+  const shownRound = answered ? rounds[answered.index] : null;
+  const shownAnswer = shownRound?.options.find(
+    (p) => p.id === shownRound.answer,
+  );
+  const shownCorrect = answered?.choice === shownRound?.answer;
   const current = stats(results);
   const lookupScope = lookupResult?.ok
     ? lookupResult.entry.scope
@@ -222,6 +237,7 @@ function Game({
       const correct = id === round.answer;
       const next = [...results, correct];
       setSelected(id);
+      setAnswered({ index, choice: id });
       setResults(next);
       const newBest = Math.max(best, stats(next).best);
       setBest(newBest);
@@ -233,7 +249,7 @@ function Game({
       if (correct && !keyboard && !reduced()) navigator.vibrate?.(8);
       if (keyboard) requestAnimationFrame(() => nextRef.current?.focus());
     },
-    [best, done, initial.mode, results, round.answer, selected],
+    [best, done, index, initial.mode, results, round.answer, selected],
   );
   const advance = useCallback(
     (keyboard = false) => {
@@ -241,6 +257,7 @@ function Game({
       setInstant(keyboard);
       lock.current = false;
       setSelected(null);
+      setDealing(index < rounds.length - 1);
       setIndex((i) => i + 1);
       if (keyboard)
         requestAnimationFrame(() =>
@@ -249,7 +266,7 @@ function Game({
             : firstOption.current?.focus(),
         );
     },
-    [done, index, selected],
+    [done, index, rounds.length, selected],
   );
   useEffect(() => {
     function handle(event: KeyboardEvent) {
@@ -372,33 +389,34 @@ function Game({
   return (
     <>
       <header className="tp-header">
-        <Link
-          prefetch={false}
-          href="https://www.evanyudis.com"
-          className="tp-back"
-        >
-          <ArrowLeft size={16} aria-hidden /> evanyudis
-        </Link>
-        <button
-          className="tp-icon-button"
-          aria-label="Ganti tema"
-          onClick={() =>
-            applyColorMode(
-              document.documentElement.dataset.theme === "dark"
-                ? "light"
-                : "dark",
-            )
-          }
-        >
-          <Sun className="tp-light-icon" size={18} aria-hidden />
-          <Moon className="tp-dark-icon" size={18} aria-hidden />
-        </button>
+        <div className="tp-header-title">
+          <h1>Tebak Plat</h1>
+          <button
+            className="tp-icon-button tp-theme-toggle"
+            aria-label="Ganti tema"
+            onClick={() =>
+              applyColorMode(
+                document.documentElement.dataset.theme === "dark"
+                  ? "light"
+                  : "dark",
+              )
+            }
+          >
+            <Sun className="tp-light-icon" size={18} aria-hidden />
+            <Moon className="tp-dark-icon" size={18} aria-hidden />
+          </button>
+        </div>
+        {tab === "game" && (
+          <button
+            className="tp-text-button tp-header-action"
+            onClick={(event) => updateTab("lookup", event.detail === 0)}
+          >
+            Cek plat
+          </button>
+        )}
       </header>
       <main id="tp-main">
-        <div className="tp-intro">
-          <h1>Tebak Plat</h1>
-          <p>Sepuluh plat. Bisa tebak asalnya?</p>
-        </div>
+        <p className="tp-intro">Sepuluh plat. Bisa tebak asalnya?</p>
         {tab === "game" ? (
           <>
             {!done && (
@@ -421,12 +439,6 @@ function Game({
                   }
                 >
                   Harian
-                </button>
-                <button
-                  className="tp-text-button"
-                  onClick={(event) => updateTab("lookup", event.detail === 0)}
-                >
-                  Cek plat
                 </button>
               </nav>
             )}
@@ -474,56 +486,61 @@ function Game({
                 <div className="tp-stage" data-instant={instant || undefined}>
                   <PlateFrame
                     className="tp-deck"
-                    world={world}
+                    world={frameWorld}
                     instant={instant}
                   >
                     <PlateDeal
                       dealKey={`${initial.mode}-${index}`}
-                      instant={instant || index === 0}
+                      instant={instant}
+                      onExitComplete={() => setDealing(false)}
                     >
                       <div className="tp-plate-size">
-                        <PlateReveal
-                          revealed={!!selected}
-                          instant={instant}
-                          front={
-                            <Plate text={round.plate} world={world} backdrop />
-                          }
-                          back={
-                            <div className="tp-answer-card">
-                              <span
-                                className="tp-answer-status"
-                                data-correct={
-                                  selected === round.answer || undefined
-                                }
-                              >
-                                {selected === round.answer ? (
-                                  <Check size={16} aria-hidden />
-                                ) : (
-                                  <X size={16} aria-hidden />
-                                )}
-                                {selected === round.answer
-                                  ? "Kamu benar"
-                                  : "Meleset"}
-                              </span>
-                              <strong>{answer.name}</strong>
-                              <span>
-                                {initial.mode === "daerah"
-                                  ? `Kode ${answer.id} · ${answer.group}`
-                                  : world?.series}
-                              </span>
-                              <a
-                                href={answer.source.url}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                Lihat sumber
-                              </a>
-                            </div>
-                          }
-                        />
+                        <Plate text={round.plate} world={world} backdrop />
                       </div>
                     </PlateDeal>
                   </PlateFrame>
+                </div>
+                <div
+                  className="tp-answer"
+                  data-open={!!selected || undefined}
+                  data-instant={instant || undefined}
+                  aria-hidden={!selected}
+                  inert={!selected}
+                >
+                  <div className="tp-answer-clip">
+                    {shownRound && shownAnswer && (
+                      <div className="tp-answer-card">
+                        <div className="tp-answer-text">
+                          <span
+                            className="tp-answer-status"
+                            data-correct={shownCorrect || undefined}
+                          >
+                            {shownCorrect ? (
+                              <Check size={16} aria-hidden />
+                            ) : (
+                              <X size={16} aria-hidden />
+                            )}
+                            {shownCorrect ? "Kamu benar" : "Meleset"}
+                          </span>
+                          <strong>{shownAnswer.name}</strong>
+                          <span>
+                            {initial.mode === "daerah"
+                              ? `Kode ${shownAnswer.id} · ${shownAnswer.group}`
+                              : worldOf(shownRound.answer)?.series}
+                          </span>
+                        </div>
+                        <a
+                          className="tp-secondary tp-answer-source"
+                          href={shownAnswer.source.url}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Lihat sumber
+                          <ArrowUpRight size={16} aria-hidden />
+                        </a>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <div className="tp-question">
                   <h2>
@@ -580,7 +597,7 @@ function Game({
                   aria-atomic="true"
                 >
                   {selected ? (
-                    <p>
+                    <p className="tp-sr-only">
                       {selected === round.answer
                         ? `Betul, ini ${answer.name}.`
                         : `Meleset. Yang benar ${answer.name}.`}
@@ -591,7 +608,7 @@ function Game({
                     </span>
                   ) : null}
                 </div>
-                <div className="tp-next-bar">
+                <div className="tp-bottom-bar">
                   <button
                     className="tp-primary tp-next"
                     ref={nextRef}
@@ -623,8 +640,17 @@ function Game({
                   headingRef={resultRef}
                   instant={instant}
                 />
+                {manualShare && (
+                  <details className="tp-share-fallback" open>
+                    <summary>Salin manual</summary>
+                    <pre>
+                      {shareText(initial.mode, initial.day ?? "", results)}
+                    </pre>
+                    <a href={shareLink}>{shareLink}</a>
+                  </details>
+                )}
                 <div
-                  className="tp-result-actions"
+                  className="tp-bottom-bar tp-result-actions"
                   data-instant={instant || undefined}
                 >
                   <button
@@ -647,15 +673,6 @@ function Game({
                     {shareBusy ? "Sebentar…" : copied ? "Tersalin" : "Bagikan"}
                   </button>
                 </div>
-                {manualShare && (
-                  <details className="tp-share-fallback" open>
-                    <summary>Salin manual</summary>
-                    <pre>
-                      {shareText(initial.mode, initial.day ?? "", results)}
-                    </pre>
-                    <a href={shareLink}>{shareLink}</a>
-                  </details>
-                )}
               </section>
             )}
           </>
@@ -737,16 +754,6 @@ function Game({
             </p>
           </section>
         )}
-        <div className="tp-about-link">
-          <button
-            className="tp-text-button"
-            aria-haspopup="dialog"
-            aria-expanded={sourcesOpen}
-            onClick={() => setSourcesOpen(true)}
-          >
-            Tentang & sumber data
-          </button>
-        </div>
         <Sheet
           open={sourcesOpen}
           onClose={() => setSourcesOpen(false)}
@@ -793,17 +800,30 @@ function Game({
         </Sheet>
       </main>
       <footer className="tp-footer">
+        <button
+          className="tp-text-button"
+          aria-haspopup="dialog"
+          aria-expanded={sourcesOpen}
+          onClick={() => setSourcesOpen(true)}
+        >
+          Tentang & sumber data
+        </button>
+        <span aria-hidden>·</span>
         <span>
           Dibikin{" "}
           <Link prefetch={false} href="https://www.evanyudis.com">
             Evan Yudistira
           </Link>
         </span>
-        <span aria-hidden>·</span>
-        <Link prefetch={false} href="/craft">
-          Di balik interaksinya
-          <ArrowRight size={16} aria-hidden />
-        </Link>
+        {SHOW_CRAFT_LINK && (
+          <>
+            <span aria-hidden>·</span>
+            <Link prefetch={false} href="/craft">
+              Di balik interaksinya
+              <ArrowRight size={16} aria-hidden />
+            </Link>
+          </>
+        )}
       </footer>
       <div className="tp-toast" role="status" aria-live="polite">
         {notice}

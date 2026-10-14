@@ -108,17 +108,29 @@ test("country mode, reduced motion, no overflow and source reveal", async ({
       .locator(".tp-options")
       .getByRole("button", { name: answer.name, exact: false })
       .click();
+    const card = page.locator(".tp-answer-card");
+    await expect(card.getByText(answer.name, { exact: true })).toBeVisible();
     await expect(
-      page.locator(".tp-answer-card").getByText(answer.name, { exact: true }),
+      page.locator(".tp-stage").getByRole("img", { name: /Plat:/ }).last(),
     ).toBeVisible();
-    const transform = await page
-      .locator(".tp-plate-size")
-      .evaluate(
-        (node) =>
-          getComputedStyle(node.firstElementChild!.firstElementChild!)
-            .transform,
-      );
-    expect(transform).toBe("none");
+    const fit = await page.locator(".tp-answer").evaluate((node) => {
+      const clip = node.firstElementChild!;
+      const box = clip.getBoundingClientRect();
+      const link = clip.querySelector("a")!.getBoundingClientRect();
+      return {
+        clipped: clip.scrollHeight > clip.clientHeight + 1,
+        inside: [...clip.querySelectorAll("*")].every((child) => {
+          const r = child.getBoundingClientRect();
+          return r.left >= box.left - 1 && r.right <= box.right + 1;
+        }),
+        link: link.height,
+      };
+    });
+    expect(fit).toEqual({ clipped: false, inside: true, link: 44 });
+    await expect(card.getByRole("link", { name: "Lihat sumber" })).toHaveAttribute(
+      "href",
+      answer.source.url,
+    );
     await page
       .getByRole("button", {
         name: i === 9 ? "Lihat hasil" : "Lanjut",
@@ -295,6 +307,26 @@ test("one control row, one primary action and the first plate above the fold", a
     await page.setViewportSize(viewport);
     await page.goto("/tebak-plat?seed=layout-audit");
     await page.locator(".tp-app[data-ready=true]").waitFor();
+    const header = page.locator(".tp-header");
+    await expect(
+      header.getByRole("heading", { level: 1, name: "Tebak Plat" }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: /evanyudis/i })).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: /Di balik interaksinya/ }),
+    ).toHaveCount(0);
+    const title = await header.locator("h1").boundingBox();
+    const toggle = await header
+      .getByRole("button", { name: "Ganti tema" })
+      .boundingBox();
+    expect(toggle!.width).toBeGreaterThanOrEqual(44);
+    expect(toggle!.height).toBeGreaterThanOrEqual(44);
+    expect(toggle!.x - (title!.x + title!.width)).toBeLessThan(8);
+    expect(await header.evaluate((n) => getComputedStyle(n).position)).toBe(
+      "sticky",
+    );
+    const bar = await page.locator(".tp-bottom-bar").boundingBox();
+    expect(Math.round(bar!.y + bar!.height)).toBe(viewport.height);
     await expect(page.locator("main .tp-primary")).toHaveCount(1);
     await expect(page.locator(".tp-game-toolbar")).toHaveCount(1);
     await expect(
@@ -347,9 +379,17 @@ test("answer tags and changing rounds keep the layout stable", async ({
         }),
       );
   const baseline = await bounds();
+  const stage = () =>
+    page.locator(".tp-stage").evaluate((node) => {
+      const r = node.getBoundingClientRect();
+      return [r.y, r.width, r.height];
+    });
+  const stageBaseline = await stage();
   for (let i = 0; i < 10; i++) {
     await page.locator(".tp-options button").first().click();
-    expect(await bounds()).toEqual(baseline);
+    // The answer card opens below the plate; the plate itself never moves.
+    await expect(page.locator(".tp-answer[data-open]")).toHaveCount(1);
+    await expect.poll(stage).toEqual(stageBaseline);
     const tags = await page
       .locator(".tp-option-result")
       .evaluateAll((nodes) =>
@@ -364,7 +404,7 @@ test("answer tags and changing rounds keep the layout stable", async ({
         exact: true,
       })
       .click();
-    if (i < 9) expect(await bounds()).toEqual(baseline);
+    if (i < 9) await expect.poll(bounds).toEqual(baseline);
   }
   await expect(page.locator("main .tp-primary")).toHaveText("Main lagi");
   await expect(
@@ -694,4 +734,34 @@ test("active backdrop morphs with the plate and reduced motion switches instantl
     "height",
     "152",
   );
+});
+
+test("the old plate leaves with its own content before the next one enters", async ({
+  page,
+}) => {
+  const rounds = makeRounds("daerah", "2026-10-13");
+  const deals = () =>
+    page
+      .locator("[data-deal]")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => [
+          node.getAttribute("data-deal"),
+          node.querySelector("[role=img]")?.getAttribute("aria-label") ?? "",
+        ]),
+      );
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/tebak-plat?d=2026-10-13");
+    await page.locator(".tp-app[data-ready=true]").waitFor();
+    await page.locator(".tp-options button").first().click();
+    await page.locator(".tp-next").click();
+    const during = await deals();
+    expect(during[0][0]).toBe("daerah-0");
+    expect(during[0][1]).toContain(rounds[0].plate);
+    // Full motion waits for the exit; reduced motion overlaps both plates for a cross-fade.
+    expect(during.length).toBe(reducedMotion === "reduce" ? 2 : 1);
+    await expect.poll(deals).toEqual([
+      ["daerah-1", expect.stringContaining(rounds[1].plate)],
+    ]);
+  }
 });
