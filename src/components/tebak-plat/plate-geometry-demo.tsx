@@ -20,7 +20,7 @@ export function PlateGeometryDemo() {
       <h2>Plate geometry</h2>
       <p>US is a size fixture, not a country added to the game.</p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBlock: 16 }}>
-        {examples.map((example, i) => <button key={example.id} className="tp-outline"
+        {examples.map((example, i) => <button key={example.id} className="tp-secondary"
           aria-pressed={active === i} onClick={() => setActive(i)}>{example.id}</button>)}
       </div>
       <div style={{ padding: 12 }} data-geometry-transition="true">

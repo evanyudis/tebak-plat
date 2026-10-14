@@ -25,9 +25,10 @@ export function PlateDeal({
       opacity: 1,
       y: instant || reduced ? 0 : [-8, 3, 0],
       rotate: 0,
-      transition:
-        instant || reduced
-          ? { duration: 0 }
+      transition: instant
+        ? { duration: 0 }
+        : reduced
+          ? { duration: 0.15, ease: "easeOut" }
           : { duration: 0.34, times: [0, 0.7, 1], ease: [0.22, 1, 0.36, 1] },
     });
     return () => controls.stop();
@@ -36,7 +37,7 @@ export function PlateDeal({
     <LazyMotion features={domAnimation}>
       <m.div
         key={dealKey}
-        initial={instant || reduced ? false : { opacity: 0, y: -8 }}
+        initial={instant ? false : reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
         animate={controls}
         onPointerDown={() => {
           controls.stop();

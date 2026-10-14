@@ -19,7 +19,6 @@ import {
   X,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
-import { receiptFont } from "./font";
 import { worldPlates } from "./data/world-plates";
 import { idPlates } from "./data/id-plates";
 import { Plate } from "./plate";
@@ -31,7 +30,7 @@ import { PlateReveal } from "./craft/plate-reveal";
 import { StreakCounter } from "./craft/streak-counter";
 import { ModeSwitch } from "./craft/mode-switch";
 import { Sheet } from "./sheet";
-import { ResultReceipt } from "./craft/result-receipt";
+import { ResultSummary } from "./craft/result-summary";
 import {
   dateLabel,
   gameUrl,
@@ -307,7 +306,7 @@ function Game({
       setSelected(null);
       setIndex(0);
       lock.current = false;
-      setNotice("Tantangan yang sama, mulai lagi.");
+      setNotice("Tantangannya sama. Mulai lagi dari awal, ya.");
     } else onConfig({ ...initial, day, seed, lookup: "", friend: null });
   }
   function updateTab(next: "game" | "lookup", keyboard = false) {
@@ -361,10 +360,10 @@ function Game({
       try {
         await navigator.clipboard.writeText(`${text}\n${shareLink}`);
         setCopied(true);
-        setNotice("Hasil dan link disalin.");
+        setNotice("Hasil dan link udah disalin.");
       } catch {
         setManualShare(true);
-        setNotice("Belum bisa disalin. Teks hasil ada di bawah.");
+        setNotice("Gagal nyalin otomatis. Salin manual dari bawah, ya.");
       }
     } finally {
       setShareBusy(false);
@@ -398,7 +397,7 @@ function Game({
       <main id="tp-main">
         <div className="tp-intro">
           <h1>Tebak Plat</h1>
-          <p>Sepuluh plat. Kamu tahu asalnya?</p>
+          <p>Sepuluh plat. Bisa tebak asalnya?</p>
         </div>
         {tab === "game" ? (
           <>
@@ -468,8 +467,8 @@ function Game({
                 </div>
                 {initial.friend && (
                   <p className="tp-friend">
-                    Temanmu dapat {stats(initial.friend).score}/10. Giliran
-                    kamu.
+                    Temanmu dapat {stats(initial.friend).score}/10. Sekarang
+                    giliranmu.
                   </p>
                 )}
                 <div className="tp-stage" data-instant={instant || undefined}>
@@ -490,18 +489,21 @@ function Game({
                             <Plate text={round.plate} world={world} backdrop />
                           }
                           back={
-                            <div
-                              className={`tp-answer-paper ${receiptFont.className}`}
-                            >
-                              <span className="tp-paper-status">
+                            <div className="tp-answer-card">
+                              <span
+                                className="tp-answer-status"
+                                data-correct={
+                                  selected === round.answer || undefined
+                                }
+                              >
                                 {selected === round.answer ? (
                                   <Check size={16} aria-hidden />
                                 ) : (
                                   <X size={16} aria-hidden />
                                 )}
                                 {selected === round.answer
-                                  ? "Benar"
-                                  : "Belum tepat"}
+                                  ? "Kamu benar"
+                                  : "Meleset"}
                               </span>
                               <strong>{answer.name}</strong>
                               <span>
@@ -527,7 +529,7 @@ function Game({
                   <h2>
                     {initial.mode === "daerah"
                       ? "Plat ini dari mana?"
-                      : "Negara mana?"}
+                      : "Ini plat negara mana?"}
                   </h2>
                 </div>
                 <div
@@ -580,12 +582,12 @@ function Game({
                   {selected ? (
                     <p>
                       {selected === round.answer
-                        ? `Benar. ${answer.name}.`
-                        : `Bukan. Itu ${answer.name}.`}
+                        ? `Betul, ini ${answer.name}.`
+                        : `Meleset. Yang benar ${answer.name}.`}
                     </p>
                   ) : index === 0 ? (
                     <span className="tp-keyboard-hint">
-                      Pilih dengan tombol <kbd>1</kbd>–<kbd>4</kbd>
+                      Bisa juga pakai tombol <kbd>1</kbd>–<kbd>4</kbd>
                     </span>
                   ) : null}
                 </div>
@@ -603,48 +605,51 @@ function Game({
               </section>
             ) : (
               <section className="tp-result" aria-label="Hasil permainan">
-                <div className={`tp-result-object ${receiptFont.className}`}>
-                  <ResultReceipt
-                    results={results}
-                    title={`Tebak Plat · ${initial.mode === "daerah" ? "Indonesia" : "Dunia"}`}
-                    subtitle={dateLabel(initial.day ?? "")}
-                    instant={instant}
-                  />
-                </div>
-                <h2 ref={resultRef} tabIndex={-1}>
-                  {current.score} dari 10 benar
-                </h2>
-                <p className="tp-best">
-                  Rekor streak <strong>{best}</strong>
-                </p>
-                <div className="tp-result-actions">
+                <ResultSummary
+                  results={results}
+                  context={`${initial.mode === "daerah" ? "Indonesia" : "Dunia"} · ${initial.day ? `Harian ${dateLabel(initial.day)}` : "Main bebas"}`}
+                  stats={[
+                    { label: "Streak terbaik", value: current.best },
+                    { label: "Rekor streak", value: best, className: "tp-best" },
+                    ...(initial.friend
+                      ? [
+                          {
+                            label: "Skor temanmu",
+                            value: `${stats(initial.friend).score}/10`,
+                          },
+                        ]
+                      : []),
+                  ]}
+                  headingRef={resultRef}
+                  instant={instant}
+                />
+                <div
+                  className="tp-result-actions"
+                  data-instant={instant || undefined}
+                >
                   <button
                     className="tp-primary"
+                    onClick={() => fresh(!!initial.day)}
+                  >
+                    <RotateCcw size={18} aria-hidden />
+                    Main lagi
+                  </button>
+                  <button
+                    className="tp-secondary"
                     disabled={shareBusy}
                     onClick={share}
                   >
                     {copied ? (
-                      <Check size={16} aria-hidden />
+                      <Check size={18} aria-hidden />
                     ) : (
-                      <Share2 size={16} aria-hidden />
+                      <Share2 size={18} aria-hidden />
                     )}
-                    {shareBusy
-                      ? "Membagikan…"
-                      : copied
-                        ? "Tersalin"
-                        : "Bagikan"}
-                  </button>
-                  <button
-                    className="tp-text-button"
-                    onClick={() => fresh(!!initial.day)}
-                  >
-                    <RotateCcw size={16} aria-hidden />
-                    Main lagi
+                    {shareBusy ? "Sebentar…" : copied ? "Tersalin" : "Bagikan"}
                   </button>
                 </div>
                 {manualShare && (
                   <details className="tp-share-fallback" open>
-                    <summary>Salin hasil secara manual</summary>
+                    <summary>Salin manual</summary>
                     <pre>
                       {shareText(initial.mode, initial.day ?? "", results)}
                     </pre>
@@ -661,7 +666,7 @@ function Game({
               onClick={(event) => updateTab("game", event.detail === 0)}
             >
               <ArrowLeft size={16} aria-hidden />
-              Kembali main
+              Balik main
             </button>
             <div className="tp-lookup-heading">
               <h2 ref={lookupHeading} tabIndex={-1}>
@@ -671,7 +676,7 @@ function Game({
             <form onSubmit={checkPlate}>
               <label htmlFor="plate-input">Nomor plat</label>
               <input
-                className={`tp-lookup-input ${receiptFont.className}`}
+                className="tp-lookup-input"
                 id="plate-input"
                 type="text"
                 value={lookup}
@@ -727,7 +732,8 @@ function Game({
                 ))}
             </div>
             <p className="tp-privacy">
-              Cuma kode wilayah. Data kendaraan dan pemilik tidak dicari.
+              Cuma baca kode wilayah. Data kendaraan dan pemiliknya nggak
+              dicari.
             </p>
           </section>
         )}

@@ -1,15 +1,4 @@
 .tp-app {
-  --brand-50: oklch(0.97 0.004 254.088);
-  --brand-100: oklch(0.93 0.012 254.088);
-  --brand-200: oklch(0.88 0.03 254.088);
-  --brand-300: oklch(0.81 0.063 254.088);
-  --brand-400: oklch(0.72 0.126 254.088);
-  --brand-500: oklch(0.632 0.202 254.088);
-  --brand-600: oklch(0.55 0.162 254.088);
-  --brand-700: oklch(0.47 0.113 254.088);
-  --brand-800: oklch(0.39 0.069 254.088);
-  --brand-900: oklch(0.3 0.034 254.088);
-  --brand-950: oklch(0.22 0.014 254.088);
   --neutral-50: oklch(0.985 0.002 254);
   --neutral-100: oklch(0.955 0.005 254);
   --neutral-200: oklch(0.91 0.01 254);
@@ -26,34 +15,43 @@
   --home-muted: var(--neutral-700);
   --home-faint: oklch(0.55 0.016 254);
   --home-line: color-mix(in oklab, var(--home-ink) 18%, transparent);
-  --home-brand: var(--brand-500);
-  --home-brand-hover: var(--brand-600);
-  --home-focus: var(--brand-500);
-  --home-selection: #ededed;
-  --home-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --home-focus: var(--neutral-500);
+  --home-selection: var(--neutral-200);
+  --home-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --home-hover-dur: 150ms;
   --tp-stage: color-mix(in oklab, var(--home-ink) 4%, var(--home-bg));
   --tp-track: color-mix(in oklab, var(--home-ink) 6%, var(--home-bg));
-  --tp-accent-surface: color-mix(
-    in oklab,
-    var(--home-brand) 8%,
-    var(--home-bg)
-  );
+  --tp-track-hover: color-mix(in oklab, var(--home-ink) 10%, var(--home-bg));
+  --tp-correct-surface: color-mix(in oklab, var(--home-ink) 9%, var(--home-bg));
+  --tp-primary-hover: color-mix(in oklab, var(--home-ink) 86%, var(--home-bg));
+  --tp-progress-current: color-mix(in oklab, var(--home-ink) 40%, var(--home-bg));
+  --tp-card: var(--home-bg);
+  --tp-elevation:
+    0 0 0 1px rgb(0 0 0 / 0.05), 0 1px 3px rgb(0 0 0 / 0.06),
+    0 6px 16px -6px rgb(0 0 0 / 0.12);
+  --tp-danger: oklch(0.55 0.19 25);
   --tp-meta: 13px;
   --tp-secondary: 15px;
   --tp-body: 17px;
+  --tp-title: 20px;
   --tp-heading: 24px;
-  --tp-paper-title: 20px;
   --tp-display: 36px;
+  --tp-radius-control: 999px;
+  --tp-radius-input: 12px;
+  --tp-radius-group: 16px;
+  --tp-radius-card: 20px;
   --tp-hairline: 1px;
-  --tp-paper: oklch(0.975 0.008 95);
-  --tp-paper-ink: oklch(0.29 0 0);
-  --tp-paper-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
   --tp-backdrop: color-mix(in oklab, var(--neutral-950) 48%, transparent);
   --tp-sheet-enter: 0.4;
   --tp-sheet-exit: 0.28;
   --tp-segment-duration: 220ms;
   --tp-segment-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Critically damped spring, response 0.4 s; pair with a 500ms duration. */
+  --tp-spring: linear(
+    0, 0.0432, 0.1402, 0.2575, 0.3764, 0.4867, 0.584, 0.667, 0.7361, 0.7925,
+    0.838, 0.8743, 0.9029, 0.9254, 0.9428, 0.9564, 0.9668, 0.9748, 0.9809,
+    0.9856, 0.9892, 0.9918, 0.9939, 0.9954, 1
+  );
   min-height: 100dvh;
   width: 100%;
   flex: 1;
@@ -78,10 +76,11 @@ html[data-theme="dark"] .tp-app {
   --home-muted: var(--neutral-300);
   --home-faint: var(--neutral-400);
   --home-line: color-mix(in oklab, var(--home-ink) 24%, transparent);
-  --home-brand: var(--brand-400);
-  --home-brand-hover: var(--brand-300);
-  --home-focus: var(--brand-400);
+  --home-focus: var(--neutral-400);
   --home-selection: color-mix(in oklab, var(--home-ink) 14%, var(--home-bg));
+  --tp-card: var(--neutral-900);
+  --tp-elevation: 0 0 0 1px rgb(255 255 255 / 0.1);
+  --tp-danger: oklch(0.7 0.16 25);
 }
 .tp-app *,
 .tp-app *::before,
@@ -118,7 +117,7 @@ html[data-theme="dark"] .tp-app {
 .tp-app input:focus-visible,
 .tp-app summary:focus-visible {
   outline: 2px solid var(--home-focus);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 .tp-app button:disabled {
   cursor: default;
@@ -226,7 +225,7 @@ html.dark .tp-dark-icon {
   border-radius: 4px;
 }
 .tp-round-progress .tp-progress-current {
-  background: var(--home-brand);
+  background: var(--tp-progress-current);
 }
 .tp-round-progress .tp-progress-done {
   background: var(--home-ink);
@@ -257,7 +256,7 @@ html.dark .tp-dark-icon {
 }
 .tp-stage {
   background: var(--tp-stage);
-  border-radius: 20px;
+  border-radius: var(--tp-radius-card);
   min-height: 180px;
   padding: 24px 16px;
   display: grid;
@@ -278,42 +277,49 @@ html.dark .tp-dark-icon {
   max-width: 430px;
   margin-block: 16px 24px;
 }
-.tp-answer-paper {
-  background: var(--tp-paper);
-  color: var(--tp-paper-ink);
+.tp-answer-card {
+  background: var(--tp-card);
+  color: var(--home-ink);
   height: 100%;
   width: 100%;
-  border-radius: 12px;
+  border-radius: var(--tp-radius-input);
   padding: 8px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  box-shadow: var(--tp-paper-shadow);
+  box-shadow: var(--tp-elevation);
   text-align: center;
-  text-transform: uppercase;
 }
-.tp-answer-paper > span {
+.tp-answer-card > span {
   font-size: var(--tp-meta);
+  line-height: 1.4;
+  color: var(--home-muted);
 }
-.tp-paper-status {
+.tp-answer-card .tp-answer-status {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  font-weight: 500;
 }
-.tp-answer-paper strong {
-  font-size: var(--tp-paper-title);
-  line-height: 1.15;
-  font-weight: 400;
+.tp-answer-status[data-correct] {
+  color: var(--home-ink);
 }
-.tp-answer-paper a {
+.tp-answer-card strong {
+  font-size: var(--tp-title);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.tp-answer-card a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-block: -6px;
+  margin-block: -8px;
   font-size: var(--tp-secondary);
   text-decoration: underline;
+  text-decoration-thickness: from-font;
   text-underline-offset: 3px;
 }
 .tp-question {
@@ -329,7 +335,7 @@ html.dark .tp-dark-icon {
   display: flex;
   flex-direction: column;
   background: var(--tp-stage);
-  border-radius: 16px;
+  border-radius: var(--tp-radius-group);
 }
 .tp-options button {
   position: relative;
@@ -344,13 +350,15 @@ html.dark .tp-dark-icon {
   padding: 12px 16px;
   font-size: var(--tp-body);
   line-height: 1.4;
-  transition: transform var(--home-hover-dur) ease-out;
+  transition:
+    transform var(--home-hover-dur) var(--home-ease),
+    background-color var(--home-hover-dur) var(--home-ease);
 }
 .tp-options button:first-child {
-  border-radius: 16px 16px 0 0;
+  border-radius: var(--tp-radius-group) var(--tp-radius-group) 0 0;
 }
 .tp-options button:last-child {
-  border-radius: 0 0 16px 16px;
+  border-radius: 0 0 var(--tp-radius-group) var(--tp-radius-group);
 }
 .tp-options button + button::before {
   content: "";
@@ -362,10 +370,10 @@ html.dark .tp-dark-icon {
 }
 .tp-options button:active,
 .tp-primary:active,
-.tp-outline:active,
+.tp-secondary:active,
 .tp-text-button:active,
 .tp-icon-button:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 .tp-options button[aria-disabled="true"]:active {
   transform: none;
@@ -383,7 +391,7 @@ html.dark .tp-dark-icon {
   font-size: var(--tp-meta);
 }
 .tp-options button[data-status="correct"] {
-  background: var(--tp-accent-surface);
+  background: var(--tp-correct-surface);
 }
 .tp-options button[data-status="quiet"] {
   color: var(--home-muted);
@@ -413,30 +421,36 @@ html.dark .tp-dark-icon {
   font: inherit;
 }
 .tp-primary,
-.tp-outline {
+.tp-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 52px;
-  padding: 12px 20px;
-  border-radius: 999px;
+  padding: 12px 22px 12px 20px;
+  border: 0;
+  border-radius: var(--tp-radius-control);
   font-size: var(--tp-body) !important;
   font-weight: 500 !important;
-  transition: transform var(--home-hover-dur) ease-out;
+  line-height: 1.2;
+  transition:
+    transform var(--home-hover-dur) var(--home-ease),
+    background-color var(--home-hover-dur) var(--home-ease);
 }
 .tp-primary {
   background: var(--home-ink);
   color: var(--home-bg) !important;
-  border: 0;
 }
 .tp-primary:disabled {
   background: var(--tp-track);
   color: var(--home-muted) !important;
 }
-.tp-outline {
-  border: var(--tp-hairline) solid var(--home-line);
-  background: transparent;
+.tp-secondary {
+  background: var(--tp-track);
+  color: var(--home-ink) !important;
+}
+.tp-secondary:disabled {
+  color: var(--home-muted) !important;
 }
 .tp-next {
   width: 100%;
@@ -451,7 +465,7 @@ html.dark .tp-dark-icon {
   min-height: 44px;
   font-size: var(--tp-secondary) !important;
   padding: 0 8px;
-  transition: transform var(--home-hover-dur) ease-out;
+  transition: transform var(--home-hover-dur) var(--home-ease);
 }
 .tp-about-link {
   padding-top: 16px;
@@ -477,32 +491,18 @@ html.dark .tp-dark-icon {
 }
 .tp-result {
   text-align: start;
-  padding-top: 8px;
-}
-.tp-result-object {
-  margin-bottom: 28px;
-}
-.tp-result h2 {
-  font-size: var(--tp-heading);
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-  font-weight: 600;
-}
-.tp-result .tp-best {
-  margin-top: 8px;
-  color: var(--home-muted);
-  font-size: var(--tp-secondary);
-}
-.tp-best strong {
-  color: var(--home-ink);
-  font-weight: 500;
-  margin-inline-start: 8px;
 }
 .tp-result-actions {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 8px;
-  margin-top: 24px;
+  margin-top: 16px;
+  animation: tp-rise 500ms var(--tp-spring) 60ms both;
+}
+@keyframes tp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 .tp-share-fallback {
   margin-top: 16px;
@@ -553,23 +553,33 @@ html.dark .tp-dark-icon {
 .tp-lookup-input {
   width: 100%;
   min-width: 0;
-  height: 112px;
-  background: var(--tp-stage);
+  height: 56px;
+  background: var(--tp-card);
   color: var(--home-ink);
-  padding: 12px 20px;
-  border: 0;
-  border-radius: 12px;
-  font-size: var(--tp-display);
-  font-weight: 400;
+  padding: 0 16px;
+  border: 1px solid var(--home-line);
+  border-radius: var(--tp-radius-input);
+  font: inherit;
+  font-size: var(--tp-title);
+  font-weight: 500;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
+  transition: border-color var(--home-hover-dur) var(--home-ease);
 }
 .tp-lookup-input::placeholder {
-  color: var(--home-muted);
+  color: var(--home-faint);
   opacity: 1;
 }
+.tp-app .tp-lookup-input:focus-visible {
+  border-color: var(--home-ink);
+  outline-offset: 2px;
+}
 .tp-lookup-input[aria-invalid="true"] {
-  border: var(--tp-hairline) dashed var(--home-ink);
+  border-color: var(--tp-danger);
+}
+.tp-lookup-result #lookup-error svg {
+  color: var(--tp-danger);
 }
 .tp-lookup-result {
   min-height: 184px;
@@ -619,7 +629,7 @@ html.dark .tp-dark-icon {
   padding: 0;
   margin-inline: auto;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--tp-radius-card);
   background: var(--tp-stage);
   color: var(--home-ink);
   overflow: auto;
@@ -685,7 +695,7 @@ html:has(.tp-sheet[open]) {
   color: var(--home-bg);
   font-size: var(--tp-secondary);
   padding: 12px 18px;
-  border-radius: 16px;
+  border-radius: var(--tp-radius-group);
   max-width: calc(100% - 32px);
   width: max-content;
 }
@@ -711,16 +721,6 @@ html:has(.tp-sheet[open]) {
   border-radius: 20px;
   margin-top: 100px;
 }
-@keyframes tp-emboss {
-  from {
-    transform: translateY(2px);
-    opacity: 0.6;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
 @media (min-resolution: 2dppx) {
   .tp-app {
     --tp-hairline: 0.5px;
@@ -728,9 +728,14 @@ html:has(.tp-sheet[open]) {
 }
 @media (hover: hover) and (pointer: fine) {
   .tp-options button:not([aria-disabled="true"]):hover,
-  .tp-outline:hover,
   .tp-icon-button:hover {
     background: var(--tp-track);
+  }
+  .tp-primary:not(:disabled):hover {
+    background: var(--tp-primary-hover);
+  }
+  .tp-secondary:not(:disabled):hover {
+    background: var(--tp-track-hover);
   }
   .tp-options button:not([aria-disabled="true"]) .tp-option-number {
     display: grid;
@@ -824,8 +829,16 @@ html:has(.tp-sheet[open]) {
     font-size: var(--tp-secondary);
   }
 }
+@media (min-width: 521px) {
+  .tp-result-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .tp-app *,
+  .tp-result-actions {
+    animation: tp-fade 200ms ease-out both !important;
+  }
+  .tp-app *:not(.tp-summary, .tp-result-actions),
   .tp-app *::before,
   .tp-app *::after {
     animation: none !important;
@@ -834,5 +847,10 @@ html:has(.tp-sheet[open]) {
   }
   .tp-app button:active {
     transform: none !important;
+  }
+}
+@keyframes tp-fade {
+  from {
+    opacity: 0;
   }
 }

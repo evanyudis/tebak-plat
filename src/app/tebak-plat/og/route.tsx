@@ -3,26 +3,42 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { dateLabel, parseResults, stats } from "@/components/tebak-plat/game";
 
+const ink = "#0f1215";
+const muted = "#484e55";
+const line = "#dde2e8";
+const background = "#f9fafb";
+const card = "#eef0f3";
+
+async function font(weight: 400 | 600) {
+  const name = `src/fonts/tebak-plat/Inter-latin-${weight}.ttf`;
+  try {
+    return await readFile(path.join(process.cwd(), name));
+  } catch {
+    return await readFile(path.join(process.cwd(), "..", name));
+  }
+}
+
 /** Stateless image rendering only: no player data is stored. */
 export async function GET(request: Request) {
-  const fontName = "src/fonts/tebak-plat/DotGothic16-latin.ttf";
-  let fontData: Buffer;
-  try {
-    fontData = await readFile(path.join(process.cwd(), fontName));
-  } catch {
-    fontData = await readFile(path.join(process.cwd(), "..", fontName));
-  }
+  const [regular, semibold] = await Promise.all([font(400), font(600)]);
   const p = new URL(request.url).searchParams;
   const results = parseResults(p.get("r") ?? undefined);
   const value = results ? stats(results) : null;
+  const day = p.get("d") ?? "";
+  const context = `${p.get("mode") === "negara" ? "Dunia" : "Indonesia"} · ${
+    day && dateLabel(day) !== "Main bebas"
+      ? `Harian ${dateLabel(day)}`
+      : "Main bebas"
+  }`;
   return new ImageResponse(
     <div
       style={{
         display: "flex",
         width: "100%",
         height: "100%",
-        background: "#f9fafb",
-        color: "#2b2b2b",
+        background,
+        color: ink,
+        fontFamily: "Inter",
         justifyContent: "center",
         alignItems: "center",
       }}
@@ -30,57 +46,69 @@ export async function GET(request: Request) {
       <div
         style={{
           display: "flex",
-          width: 390,
-          padding: "32px 30px 36px",
-          background: "#f8f7f1",
-          boxShadow: "0 8px 24px rgba(0,0,0,.16)",
           flexDirection: "column",
-          alignItems: "center",
-          position: "relative",
-          fontFamily: "DotGothic16",
+          width: 640,
+          padding: "44px 48px 40px",
+          background: card,
+          borderRadius: 40,
         }}
       >
-        <div style={{ display: "flex", fontSize: 24 }}>TEBAK PLAT</div>
-        <div style={{ display: "flex", fontSize: 16, marginTop: 8 }}>
-          {p.get("mode") === "negara" ? "DUNIA" : "INDONESIA"} ·{" "}
-          {dateLabel(p.get("d") ?? "").toUpperCase()}
+        <div style={{ display: "flex", fontSize: 26, color: muted }}>
+          Tebak Plat · {context}
         </div>
-        <div style={{ display: "flex", marginTop: 20, fontSize: 18 }}>
-          ---------------------------
+        <div
+          style={{
+            display: "flex",
+            alignItems: "baseline",
+            marginTop: 12,
+            fontWeight: 600,
+          }}
+        >
+          <span style={{ fontSize: 168, lineHeight: 1, letterSpacing: -8 }}>
+            {value ? value.score : "10"}
+          </span>
+          <span
+            style={{
+              fontSize: 56,
+              color: muted,
+              marginLeft: 12,
+              letterSpacing: -1,
+            }}
+          >
+            {value ? "/10" : "plat"}
+          </span>
         </div>
-        <div style={{ display: "flex", fontSize: 56, margin: "12px 0 16px" }}>
-          {value ? `${value.score} / 10` : "10 PLAT"}
-        </div>
-        <div style={{ display: "flex", width: 266, flexWrap: "wrap", gap: 10 }}>
-          {(results ?? Array.from({ length: 10 }, () => false)).map(
+        <div style={{ display: "flex", gap: 12, marginTop: 28 }}>
+          {(results ?? Array.from({ length: 10 }, () => null)).map(
             (correct, i) => (
               <div
                 key={i}
                 style={{
                   display: "flex",
-                  width: 44,
-                  height: 40,
+                  width: 46,
+                  height: 46,
+                  borderRadius: 23,
                   alignItems: "center",
                   justifyContent: "center",
-                  border: "1px solid #2b2b2b",
-                  borderRadius: 4,
-                  background: correct ? "#2b2b2b" : "#f8f7f1",
-                  color: correct ? "#f8f7f1" : "#2b2b2b",
+                  background: correct ? ink : "transparent",
+                  border: correct ? "none" : `2px solid ${line}`,
+                  color: muted,
                   fontSize: 24,
                 }}
               >
-                {results ? (
-                  <svg width="20" height="20" viewBox="0 0 16 16">
+                {correct === null ? (
+                  "?"
+                ) : (
+                  <svg width="22" height="22" viewBox="0 0 16 16">
                     <path
-                      d={correct ? "M3 8L6 11L13 4" : "M4 4L12 12M12 4L4 12"}
+                      d={correct ? "M3 8.5L6.5 12L13 4.5" : "M4.5 4.5L11.5 11.5M11.5 4.5L4.5 11.5"}
                       fill="none"
-                      stroke={correct ? "#f8f7f1" : "#2b2b2b"}
-                      strokeWidth="2"
+                      stroke={correct ? background : muted}
+                      strokeWidth="2.2"
                       strokeLinecap="round"
+                      strokeLinejoin="round"
                     />
                   </svg>
-                ) : (
-                  "?"
                 )}
               </div>
             ),
@@ -89,40 +117,27 @@ export async function GET(request: Request) {
         <div
           style={{
             display: "flex",
-            width: "100%",
             justifyContent: "space-between",
-            marginTop: 20,
-            fontSize: 18,
+            marginTop: 32,
+            paddingTop: 20,
+            borderTop: `2px solid ${line}`,
+            fontSize: 26,
           }}
         >
-          <span>STREAK TERBAIK</span>
-          <span>{value?.best ?? "?"}</span>
+          <span style={{ color: muted }}>
+            {value ? "Streak terbaik" : "Bisa tebak asalnya?"}
+          </span>
+          {value && <span style={{ fontWeight: 600 }}>{value.best}</span>}
         </div>
-        <div style={{ display: "flex", marginTop: 14, fontSize: 18 }}>
-          ===========================
-        </div>
-        <div style={{ display: "flex", marginTop: 20, fontSize: 15 }}>
-          SAMPAI TEBAKAN BERIKUTNYA.
-        </div>
-        <svg
-          width="390"
-          height="6"
-          viewBox="0 0 390 6"
-          style={{ position: "absolute", bottom: -5, left: 0 }}
-        >
-          <path
-            d={`M0 0H390${Array.from({ length: 49 }, (_, i) => `L${390 - i * 8 - 4} 6L${390 - i * 8 - 8} 0`).join("")}Z`}
-            fill="#f8f7f1"
-          />
-        </svg>
       </div>
       <div
         style={{
           position: "absolute",
           display: "flex",
-          bottom: 24,
-          right: 32,
-          fontSize: 16,
+          bottom: 28,
+          right: 36,
+          fontSize: 20,
+          color: muted,
         }}
       >
         evanyudis.com/tebak-plat
@@ -132,7 +147,8 @@ export async function GET(request: Request) {
       width: 1200,
       height: 630,
       fonts: [
-        { name: "DotGothic16", data: fontData, weight: 400, style: "normal" },
+        { name: "Inter", data: regular, weight: 400, style: "normal" },
+        { name: "Inter", data: semibold, weight: 600, style: "normal" },
       ],
     },
   );
