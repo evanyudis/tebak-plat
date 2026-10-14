@@ -1,4 +1,5 @@
 "use client";
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { PlateDeal } from "./plate-deal";
 import { PlateReveal } from "./plate-reveal";
@@ -38,7 +39,9 @@ export function CraftDemo({ kind, source }: { kind: string; source: string }) {
               front={<Plate text="L 1234 AB" />}
               back={
                 <div className={`tp-answer-paper ${receiptFont.className}`}>
-                  <span>✓ BENAR!</span>
+                  <span className="tp-paper-status">
+                    <Check size={16} aria-hidden /> Benar
+                  </span>
                   <strong>SURABAYA</strong>
                   <span>JAWA TIMUR</span>
                 </div>
@@ -112,7 +115,7 @@ export function CraftDemo({ kind, source }: { kind: string; source: string }) {
           </button>
         )}
         <button className="tp-outline" onClick={copy}>
-          {copied ? "Copied ✓" : "Copy code"}
+          {copied ? "Copied" : "Copy code"}
         </button>
       </div>
       <p role="status">{error}</p>

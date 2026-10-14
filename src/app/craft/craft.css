@@ -67,7 +67,7 @@
   min-height: 44px;
   display: flex;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--tp-secondary);
 }
 .tp-craft-demo pre {
   padding: 16px;

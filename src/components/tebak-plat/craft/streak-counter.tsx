@@ -28,17 +28,6 @@ export function StreakCounter({
           minWidth: 44,
         }}
       >
-        <motion.span
-          aria-hidden
-          initial={false}
-          animate={{
-            scale: reduced || instant ? 1 : Math.min(1.2, 1 + value * 0.025),
-            opacity: value ? 1 : 0.45,
-          }}
-          transition={{ duration: reduced || instant ? 0 : 0.15 }}
-        >
-          ♨
-        </motion.span>
         <span
           style={{
             display: "inline-grid",
