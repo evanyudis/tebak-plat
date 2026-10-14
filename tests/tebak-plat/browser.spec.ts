@@ -773,8 +773,19 @@ test("game and result fit one fixed viewport with the CTA and footer pinned to t
         ctaAboveFooter:
           box(".tp-bottom-bar").bottom <= box(".tp-footer").top + 0.5,
         height: innerHeight,
+        stage: document.querySelector(".tp-stage")
+          ? Math.round(box(".tp-stage").height)
+          : null,
       };
     });
+  // The stage grows into spare height; these floors are the frame sizes the fixed screen leaves room for.
+  const stageFloor: Record<string, number> = {
+    "375x667": 120,
+    "390x844": 170,
+    "1280x800": 180,
+  };
+  // 320x568 already scrolls internally; a larger frame must never add to it.
+  const overflowCeiling: Record<string, number> = { daerah: 62, negara: 26 };
   for (const viewport of [
     { width: 320, height: 568 },
     { width: 375, height: 667 },
@@ -782,15 +793,28 @@ test("game and result fit one fixed viewport with the CTA and footer pinned to t
     { width: 1280, height: 800 },
   ])
     for (const mode of ["daerah", "negara"]) {
+      const size = `${viewport.width}x${viewport.height}`;
       await page.setViewportSize(viewport);
       await page.goto(`/tebak-plat?d=2026-10-13&mode=${mode}`);
       await page.locator(".tp-app[data-ready=true]").waitFor();
       const states = [await layout()];
       await page.locator(".tp-options button").nth(1).click();
       states.push(await layout());
-      // Answering never changes how much the middle area needs.
+      // Answering never changes how much the middle area needs, or the frame size.
       expect(states[1].bodyOverflow).toBe(states[0].bodyOverflow);
-      for (let i = 0; i < 10; i++) {
+      expect(states[1].stage).toBe(states[0].stage);
+      if (stageFloor[size]) {
+        expect(states[0].stage).toBeGreaterThanOrEqual(stageFloor[size]);
+        await page.locator(".tp-next").click();
+        await expect
+          .poll(async () => (await layout()).stage)
+          .toBe(states[0].stage);
+      } else {
+        expect(states[0].bodyOverflow).toBeLessThanOrEqual(
+          overflowCeiling[mode],
+        );
+      }
+      for (let i = stageFloor[size] ? 1 : 0; i < 10; i++) {
         if (i) await page.locator(".tp-options button").first().click();
         await page.locator(".tp-next").click();
       }
