@@ -31,19 +31,19 @@ export function Sheet({
     let cancelled = false;
     if (open) {
       if (!dialog.open) {
-        controls.set({ opacity: reduced ? 1 : 0, y: reduced ? 0 : 28 });
+        controls.set({ opacity: 0, y: reduced ? 0 : 28 });
         dialog.showModal();
       }
       controls.start({
         opacity: 1,
         y: 0,
-        transition: {
-          type: "spring",
-          duration: reduced
-            ? 0
-            : Number(style.getPropertyValue("--tp-sheet-enter")),
-          bounce: 0,
-        },
+        transition: reduced
+          ? { duration: 0.2, ease: "easeOut" }
+          : {
+              type: "spring",
+              duration: Number(style.getPropertyValue("--tp-sheet-enter")),
+              bounce: 0,
+            },
       });
     } else if (dialog.open) {
       controls
@@ -52,7 +52,7 @@ export function Sheet({
           y: reduced ? 0 : 16,
           transition: {
             duration: reduced
-              ? 0
+              ? 0.15
               : Number(style.getPropertyValue("--tp-sheet-exit")),
             ease: [0.32, 0.72, 0, 1],
           },

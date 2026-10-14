@@ -91,7 +91,7 @@ export function ModeSwitch<T extends string>({
           {option.label}
         </button>
       ))}
-      <style>{`.${scope} button:focus-visible{outline:2px solid var(--home-focus,#0088ff);outline-offset:3px}@media(prefers-reduced-motion:reduce){.${scope} span{transition:none!important}}`}</style>
+      <style>{`.${scope} button:focus-visible{outline:2px solid var(--home-focus,#7a818a);outline-offset:2px}@media(prefers-reduced-motion:reduce){.${scope} span{transition:none!important}}`}</style>
     </div>
   );
 }

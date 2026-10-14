@@ -1,15 +1,4 @@
 .tp-app {
-  --brand-50: oklch(0.97 0.004 254.088);
-  --brand-100: oklch(0.93 0.012 254.088);
-  --brand-200: oklch(0.88 0.03 254.088);
-  --brand-300: oklch(0.81 0.063 254.088);
-  --brand-400: oklch(0.72 0.126 254.088);
-  --brand-500: oklch(0.632 0.202 254.088);
-  --brand-600: oklch(0.55 0.162 254.088);
-  --brand-700: oklch(0.47 0.113 254.088);
-  --brand-800: oklch(0.39 0.069 254.088);
-  --brand-900: oklch(0.3 0.034 254.088);
-  --brand-950: oklch(0.22 0.014 254.088);
   --neutral-50: oklch(0.985 0.002 254);
   --neutral-100: oklch(0.955 0.005 254);
   --neutral-200: oklch(0.91 0.01 254);
@@ -26,34 +15,43 @@
   --home-muted: var(--neutral-700);
   --home-faint: oklch(0.55 0.016 254);
   --home-line: color-mix(in oklab, var(--home-ink) 18%, transparent);
-  --home-brand: var(--brand-500);
-  --home-brand-hover: var(--brand-600);
-  --home-focus: var(--brand-500);
-  --home-selection: #ededed;
-  --home-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --home-focus: var(--neutral-500);
+  --home-selection: var(--neutral-200);
+  --home-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --home-hover-dur: 150ms;
   --tp-stage: color-mix(in oklab, var(--home-ink) 4%, var(--home-bg));
   --tp-track: color-mix(in oklab, var(--home-ink) 6%, var(--home-bg));
-  --tp-accent-surface: color-mix(
-    in oklab,
-    var(--home-brand) 8%,
-    var(--home-bg)
-  );
+  --tp-track-hover: color-mix(in oklab, var(--home-ink) 10%, var(--home-bg));
+  --tp-correct-surface: color-mix(in oklab, var(--home-ink) 9%, var(--home-bg));
+  --tp-primary-hover: color-mix(in oklab, var(--home-ink) 86%, var(--home-bg));
+  --tp-progress-current: color-mix(in oklab, var(--home-ink) 40%, var(--home-bg));
+  --tp-card: var(--home-bg);
+  --tp-elevation:
+    0 0 0 1px rgb(0 0 0 / 0.05), 0 1px 3px rgb(0 0 0 / 0.06),
+    0 6px 16px -6px rgb(0 0 0 / 0.12);
+  --tp-danger: oklch(0.55 0.19 25);
   --tp-meta: 13px;
   --tp-secondary: 15px;
   --tp-body: 17px;
+  --tp-title: 20px;
   --tp-heading: 24px;
-  --tp-paper-title: 20px;
   --tp-display: 36px;
+  --tp-radius-control: 999px;
+  --tp-radius-input: 12px;
+  --tp-radius-group: 16px;
+  --tp-radius-card: 20px;
   --tp-hairline: 1px;
-  --tp-paper: oklch(0.975 0.008 95);
-  --tp-paper-ink: oklch(0.29 0 0);
-  --tp-paper-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
   --tp-backdrop: color-mix(in oklab, var(--neutral-950) 48%, transparent);
   --tp-sheet-enter: 0.4;
   --tp-sheet-exit: 0.28;
   --tp-segment-duration: 220ms;
   --tp-segment-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Critically damped spring, response 0.4 s; pair with a 500ms duration. */
+  --tp-spring: linear(
+    0, 0.0432, 0.1402, 0.2575, 0.3764, 0.4867, 0.584, 0.667, 0.7361, 0.7925,
+    0.838, 0.8743, 0.9029, 0.9254, 0.9428, 0.9564, 0.9668, 0.9748, 0.9809,
+    0.9856, 0.9892, 0.9918, 0.9939, 0.9954, 1
+  );
   min-height: 100dvh;
   width: 100%;
   flex: 1;
@@ -78,10 +76,11 @@ html[data-theme="dark"] .tp-app {
   --home-muted: var(--neutral-300);
   --home-faint: var(--neutral-400);
   --home-line: color-mix(in oklab, var(--home-ink) 24%, transparent);
-  --home-brand: var(--brand-400);
-  --home-brand-hover: var(--brand-300);
-  --home-focus: var(--brand-400);
+  --home-focus: var(--neutral-400);
   --home-selection: color-mix(in oklab, var(--home-ink) 14%, var(--home-bg));
+  --tp-card: var(--neutral-900);
+  --tp-elevation: 0 0 0 1px rgb(255 255 255 / 0.1);
+  --tp-danger: oklch(0.7 0.16 25);
 }
 .tp-app *,
 .tp-app *::before,
@@ -118,7 +117,7 @@ html[data-theme="dark"] .tp-app {
 .tp-app input:focus-visible,
 .tp-app summary:focus-visible {
   outline: 2px solid var(--home-focus);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 .tp-app button:disabled {
   cursor: default;
@@ -138,12 +137,6 @@ html[data-theme="dark"] .tp-app {
   width: min(34rem, calc(100% - 2rem));
   margin-inline: auto;
 }
-.tp-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: calc(12px + env(safe-area-inset-top, 0px));
-}
 .tp-back {
   display: inline-flex;
   align-items: center;
@@ -151,6 +144,127 @@ html[data-theme="dark"] .tp-app {
   min-height: 44px;
   font-size: var(--tp-secondary);
   color: var(--home-muted) !important;
+}
+/*
+ * The game route is one fixed viewport: header on top, CTA and footer pinned to the bottom edge,
+ * and only the middle (.tp-body) scrolls — and only when a very short screen can't fit it.
+ */
+html:has(.tp-screen),
+body:has(.tp-screen) {
+  height: 100%;
+  overflow: hidden;
+}
+.tp-app:has(> .tp-screen) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.tp-screen {
+  --tp-gutter: 16px;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.tp-screen > main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* The gutter bleed keeps focus rings on full-width controls clear of the scroll clip. */
+.tp-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-inline: calc(-1 * var(--tp-gutter));
+  padding: 0 var(--tp-gutter) 8px;
+}
+/* The stage takes whatever height the fixed screen has left, so a larger frame never adds scroll.
+   The cap floor (160px) stays above the tallest deck (Australia, ~156px with padding) so growth never clips a plate. */
+.tp-body:has(> .tp-game) {
+  display: flex;
+  flex-direction: column;
+}
+.tp-body > .tp-game {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.tp-game > * {
+  flex-shrink: 0;
+}
+.tp-game > .tp-stage {
+  flex-grow: 1;
+  max-height: clamp(160px, 26dvh, 220px);
+}
+@media (min-width: 521px) {
+  .tp-game > .tp-stage {
+    max-height: clamp(160px, 32dvh, 300px);
+  }
+}
+/* Scroll edge: fades the bottom only while more content sits below; inactive when nothing overflows. */
+@property --tp-edge {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@supports (animation-timeline: scroll()) {
+  .tp-body {
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - var(--tp-edge)),
+      transparent
+    );
+    animation: tp-edge linear both;
+    animation-timeline: scroll(self);
+  }
+}
+@keyframes tp-edge {
+  from {
+    --tp-edge: 32px;
+  }
+  95% {
+    --tp-edge: 32px;
+  }
+  to {
+    --tp-edge: 0px;
+  }
+}
+.tp-header,
+.tp-bottom-bar,
+.tp-footer {
+  flex: none;
+}
+.tp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: calc(6px + env(safe-area-inset-top, 0px)) 6px;
+}
+.tp-header-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.tp-header-title h1 {
+  font-size: var(--tp-title);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.tp-app .tp-theme-toggle {
+  margin-inline-start: 2px;
+  color: var(--home-muted);
+}
+.tp-header-action {
+  margin-inline-end: -8px;
+}
+.tp-bottom-bar {
+  padding-top: 8px;
 }
 .tp-icon-button {
   border: 0;
@@ -173,17 +287,7 @@ html.dark .tp-dark-icon {
   display: block;
 }
 .tp-intro {
-  padding: 20px 0 24px;
-  text-align: start;
-}
-.tp-intro h1 {
-  font-size: var(--tp-display);
-  line-height: 1.1;
-  letter-spacing: -0.04em;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-.tp-intro p {
+  padding: 4px 0 16px;
   color: var(--home-muted);
   font-size: var(--tp-secondary);
 }
@@ -226,7 +330,7 @@ html.dark .tp-dark-icon {
   border-radius: 4px;
 }
 .tp-round-progress .tp-progress-current {
-  background: var(--home-brand);
+  background: var(--tp-progress-current);
 }
 .tp-round-progress .tp-progress-done {
   background: var(--home-ink);
@@ -257,7 +361,7 @@ html.dark .tp-dark-icon {
 }
 .tp-stage {
   background: var(--tp-stage);
-  border-radius: 20px;
+  border-radius: var(--tp-radius-card);
   min-height: 180px;
   padding: 24px 16px;
   display: grid;
@@ -278,58 +382,170 @@ html.dark .tp-dark-icon {
   max-width: 430px;
   margin-block: 16px 24px;
 }
-.tp-answer-paper {
-  background: var(--tp-paper);
-  color: var(--tp-paper-ink);
+.tp-reveal-card {
+  background: var(--tp-card);
+  color: var(--home-ink);
   height: 100%;
   width: 100%;
-  border-radius: 12px;
+  border-radius: var(--tp-radius-input);
   padding: 8px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  box-shadow: var(--tp-paper-shadow);
+  box-shadow: var(--tp-elevation);
   text-align: center;
-  text-transform: uppercase;
 }
-.tp-answer-paper > span {
+.tp-reveal-card > span {
   font-size: var(--tp-meta);
+  line-height: 1.4;
+  color: var(--home-muted);
 }
-.tp-paper-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.tp-reveal-card strong {
+  font-size: var(--tp-title);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
-.tp-answer-paper strong {
-  font-size: var(--tp-paper-title);
-  line-height: 1.15;
-  font-weight: 400;
+.tp-answer-status {
+  font-weight: 500;
 }
-.tp-answer-paper a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-block: -6px;
-  font-size: var(--tp-secondary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.tp-answer-status[data-correct] {
+  color: var(--home-ink);
+}
+/*
+ * The question and the answer card share one grid cell under the plate, so answering swaps
+ * them in place: no layout shift, and the slot is sized for the card from the first round.
+ */
+.tp-prompt {
+  display: grid;
+  min-height: 64px;
+  margin-block: 8px;
+}
+.tp-prompt > * {
+  grid-area: 1 / 1;
+  min-width: 0;
 }
 .tp-question {
-  padding: 20px 0 16px;
-}
-.tp-question h2 {
+  align-self: end;
+  padding-bottom: 4px;
   font-size: var(--tp-heading);
   line-height: 1.2;
   font-weight: 600;
   letter-spacing: -0.025em;
+  transition:
+    opacity 150ms ease-out,
+    visibility 0s;
+}
+.tp-prompt[data-answered] .tp-question {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 150ms ease-out,
+    visibility 0s 150ms;
+}
+.tp-answer {
+  display: grid;
+}
+.tp-answer-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 10px 10px 14px;
+  border-radius: var(--tp-radius-group);
+  background: var(--tp-card);
+  box-shadow: inset 0 0 0 var(--tp-hairline) var(--home-line);
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 150ms ease-out,
+    transform 500ms var(--tp-spring);
+}
+.tp-prompt[data-answered] .tp-answer-card {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 200ms ease-out 60ms,
+    transform 500ms var(--tp-spring) 60ms;
+}
+.tp-answer-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.tp-answer-text strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--tp-body);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.tp-answer-text > span {
+  font-size: var(--tp-meta);
+  line-height: 1.4;
+  color: var(--home-muted);
+  overflow-wrap: anywhere;
+}
+.tp-app .tp-answer-source {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px 0 14px;
+  gap: 4px;
+  font-size: var(--tp-secondary) !important;
+}
+.tp-label-short {
+  display: none;
+}
+/* Narrow phones keep the card on one row: a shorter visible label, the full one stays the accessible name. */
+@media (max-width: 359px) {
+  .tp-prompt {
+    min-height: 80px;
+  }
+}
+@media (max-width: 399px) {
+  .tp-answer-card {
+    flex-wrap: nowrap;
+    padding-inline: 12px 8px;
+  }
+  .tp-answer-text {
+    flex: 1;
+  }
+  .tp-answer-text strong {
+    font-size: 16px;
+  }
+  .tp-label-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tp-label-short {
+    display: inline;
+  }
+}
+.tp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .tp-options {
   display: flex;
   flex-direction: column;
   background: var(--tp-stage);
-  border-radius: 16px;
+  border-radius: var(--tp-radius-group);
 }
 .tp-options button {
   position: relative;
@@ -344,13 +560,15 @@ html.dark .tp-dark-icon {
   padding: 12px 16px;
   font-size: var(--tp-body);
   line-height: 1.4;
-  transition: transform var(--home-hover-dur) ease-out;
+  transition:
+    transform var(--home-hover-dur) var(--home-ease),
+    background-color var(--home-hover-dur) var(--home-ease);
 }
 .tp-options button:first-child {
-  border-radius: 16px 16px 0 0;
+  border-radius: var(--tp-radius-group) var(--tp-radius-group) 0 0;
 }
 .tp-options button:last-child {
-  border-radius: 0 0 16px 16px;
+  border-radius: 0 0 var(--tp-radius-group) var(--tp-radius-group);
 }
 .tp-options button + button::before {
   content: "";
@@ -362,10 +580,10 @@ html.dark .tp-dark-icon {
 }
 .tp-options button:active,
 .tp-primary:active,
-.tp-outline:active,
+.tp-secondary:active,
 .tp-text-button:active,
 .tp-icon-button:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 .tp-options button[aria-disabled="true"]:active {
   transform: none;
@@ -383,7 +601,7 @@ html.dark .tp-dark-icon {
   font-size: var(--tp-meta);
 }
 .tp-options button[data-status="correct"] {
-  background: var(--tp-accent-surface);
+  background: var(--tp-correct-surface);
 }
 .tp-options button[data-status="quiet"] {
   color: var(--home-muted);
@@ -398,14 +616,11 @@ html.dark .tp-dark-icon {
   font-size: var(--tp-secondary);
 }
 .tp-feedback {
-  display: flex;
-  align-items: center;
-  min-height: 56px;
-  padding-block: 12px;
   font-size: var(--tp-secondary);
 }
 .tp-keyboard-hint {
   display: none;
+  padding-top: 8px;
   color: var(--home-muted);
   font-size: var(--tp-meta);
 }
@@ -413,30 +628,36 @@ html.dark .tp-dark-icon {
   font: inherit;
 }
 .tp-primary,
-.tp-outline {
+.tp-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 52px;
-  padding: 12px 20px;
-  border-radius: 999px;
+  padding: 12px 22px 12px 20px;
+  border: 0;
+  border-radius: var(--tp-radius-control);
   font-size: var(--tp-body) !important;
   font-weight: 500 !important;
-  transition: transform var(--home-hover-dur) ease-out;
+  line-height: 1.2;
+  transition:
+    transform var(--home-hover-dur) var(--home-ease),
+    background-color var(--home-hover-dur) var(--home-ease);
 }
 .tp-primary {
   background: var(--home-ink);
   color: var(--home-bg) !important;
-  border: 0;
 }
 .tp-primary:disabled {
   background: var(--tp-track);
   color: var(--home-muted) !important;
 }
-.tp-outline {
-  border: var(--tp-hairline) solid var(--home-line);
-  background: transparent;
+.tp-secondary {
+  background: var(--tp-track);
+  color: var(--home-ink) !important;
+}
+.tp-secondary:disabled {
+  color: var(--home-muted) !important;
 }
 .tp-next {
   width: 100%;
@@ -451,23 +672,21 @@ html.dark .tp-dark-icon {
   min-height: 44px;
   font-size: var(--tp-secondary) !important;
   padding: 0 8px;
-  transition: transform var(--home-hover-dur) ease-out;
-}
-.tp-about-link {
-  padding-top: 16px;
-  color: var(--home-muted);
-}
-.tp-about-link button {
-  padding-inline: 0;
+  transition: transform var(--home-hover-dur) var(--home-ease);
 }
 .tp-footer {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 0 6px;
-  padding: 8px 0 calc(24px + env(safe-area-inset-bottom, 0px));
-  font-size: var(--tp-secondary);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  font-size: var(--tp-meta);
   color: var(--home-muted);
+  white-space: nowrap;
+}
+.tp-app .tp-footer .tp-text-button {
+  padding-inline: 0;
+  font-size: var(--tp-meta) !important;
 }
 .tp-footer a {
   display: inline-flex;
@@ -477,32 +696,17 @@ html.dark .tp-dark-icon {
 }
 .tp-result {
   text-align: start;
-  padding-top: 8px;
-}
-.tp-result-object {
-  margin-bottom: 28px;
-}
-.tp-result h2 {
-  font-size: var(--tp-heading);
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-  font-weight: 600;
-}
-.tp-result .tp-best {
-  margin-top: 8px;
-  color: var(--home-muted);
-  font-size: var(--tp-secondary);
-}
-.tp-best strong {
-  color: var(--home-ink);
-  font-weight: 500;
-  margin-inline-start: 8px;
 }
 .tp-result-actions {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 8px;
-  margin-top: 24px;
+  animation: tp-rise 500ms var(--tp-spring) 60ms both;
+}
+@keyframes tp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 .tp-share-fallback {
   margin-top: 16px;
@@ -553,23 +757,33 @@ html.dark .tp-dark-icon {
 .tp-lookup-input {
   width: 100%;
   min-width: 0;
-  height: 112px;
-  background: var(--tp-stage);
+  height: 56px;
+  background: var(--tp-card);
   color: var(--home-ink);
-  padding: 12px 20px;
-  border: 0;
-  border-radius: 12px;
-  font-size: var(--tp-display);
-  font-weight: 400;
+  padding: 0 16px;
+  border: 1px solid var(--home-line);
+  border-radius: var(--tp-radius-input);
+  font: inherit;
+  font-size: var(--tp-title);
+  font-weight: 500;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
+  transition: border-color var(--home-hover-dur) var(--home-ease);
 }
 .tp-lookup-input::placeholder {
-  color: var(--home-muted);
+  color: var(--home-faint);
   opacity: 1;
 }
+.tp-app .tp-lookup-input:focus-visible {
+  border-color: var(--home-ink);
+  outline-offset: 2px;
+}
 .tp-lookup-input[aria-invalid="true"] {
-  border: var(--tp-hairline) dashed var(--home-ink);
+  border-color: var(--tp-danger);
+}
+.tp-lookup-result #lookup-error svg {
+  color: var(--tp-danger);
 }
 .tp-lookup-result {
   min-height: 184px;
@@ -619,7 +833,7 @@ html.dark .tp-dark-icon {
   padding: 0;
   margin-inline: auto;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--tp-radius-card);
   background: var(--tp-stage);
   color: var(--home-ink);
   overflow: auto;
@@ -678,14 +892,15 @@ html:has(.tp-sheet[open]) {
 }
 .tp-toast {
   position: fixed;
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  /* Clears the pinned CTA and footer. */
+  bottom: calc(116px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   background: var(--home-ink);
   color: var(--home-bg);
   font-size: var(--tp-secondary);
   padding: 12px 18px;
-  border-radius: 16px;
+  border-radius: var(--tp-radius-group);
   max-width: calc(100% - 32px);
   width: max-content;
 }
@@ -711,16 +926,6 @@ html:has(.tp-sheet[open]) {
   border-radius: 20px;
   margin-top: 100px;
 }
-@keyframes tp-emboss {
-  from {
-    transform: translateY(2px);
-    opacity: 0.6;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
 @media (min-resolution: 2dppx) {
   .tp-app {
     --tp-hairline: 0.5px;
@@ -728,21 +933,30 @@ html:has(.tp-sheet[open]) {
 }
 @media (hover: hover) and (pointer: fine) {
   .tp-options button:not([aria-disabled="true"]):hover,
-  .tp-outline:hover,
   .tp-icon-button:hover {
     background: var(--tp-track);
+  }
+  .tp-primary:not(:disabled):hover {
+    background: var(--tp-primary-hover);
+  }
+  .tp-secondary:not(:disabled):hover {
+    background: var(--tp-track-hover);
   }
   .tp-options button:not([aria-disabled="true"]) .tp-option-number {
     display: grid;
   }
   .tp-text-button:hover,
-  .tp-back:hover,
   .tp-footer a:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
   .tp-keyboard-hint {
     display: inline;
+  }
+  /* Same height with or without the hint, so the growing stage doesn't jump on the first answer. */
+  .tp-feedback {
+    min-height: 24px;
+    line-height: 24px;
   }
 }
 .tp-options button:focus-visible .tp-option-number {
@@ -754,12 +968,6 @@ html:has(.tp-sheet[open]) {
   transition: none !important;
 }
 @media (min-width: 521px) {
-  .tp-header {
-    padding-top: env(safe-area-inset-top, 0px);
-  }
-  .tp-intro {
-    padding: 8px 0 12px;
-  }
   .tp-game-toolbar {
     margin-bottom: 12px;
   }
@@ -770,25 +978,12 @@ html:has(.tp-sheet[open]) {
     min-height: 144px;
     padding: 8px;
   }
-  .tp-question {
-    padding: 12px 0;
-  }
   .tp-options button {
     min-height: 64px;
     padding-block: 8px;
   }
-  .tp-feedback {
-    min-height: 44px;
-    padding-block: 8px;
-  }
 }
 @media (max-width: 520px) {
-  .tp-header {
-    padding-top: env(safe-area-inset-top, 0px);
-  }
-  .tp-intro {
-    padding: 8px 0 16px;
-  }
   .tp-game-toolbar {
     margin-bottom: 12px;
   }
@@ -803,29 +998,85 @@ html:has(.tp-sheet[open]) {
     min-height: 144px;
     padding: 8px;
   }
-  .tp-question {
-    padding: 12px 0;
-  }
   .tp-options button {
-    min-height: 68px;
-    padding: 10px 16px;
+    min-height: 60px;
+    padding: 8px 16px;
   }
-  .tp-feedback {
-    min-height: 44px;
+}
+@media (min-width: 521px) {
+  .tp-result-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* Height steps keep header + middle + CTA inside one screen; targets never drop below 44px. */
+@media (max-height: 820px) {
+  .tp-intro {
+    display: none;
+  }
+  .tp-app .tp-options button {
+    min-height: 56px;
+    padding-block: 6px;
+  }
+}
+@media (max-height: 700px) {
+  .tp-header {
+    padding-block: env(safe-area-inset-top, 0px) 0;
+  }
+  .tp-game-toolbar,
+  .tp-game-status {
+    margin-bottom: 8px;
+  }
+  .tp-app .tp-stage {
+    min-height: 0;
+    padding: 6px;
+  }
+  .tp-prompt {
+    margin-block: 6px;
+  }
+  .tp-question {
+    font-size: var(--tp-title);
+    letter-spacing: -0.015em;
+  }
+  .tp-app .tp-options button {
+    min-height: 52px;
+    padding-block: 4px;
+  }
+  .tp-app .tp-bottom-bar .tp-primary,
+  .tp-app .tp-bottom-bar .tp-secondary {
+    min-height: 48px;
     padding-block: 8px;
   }
-  .tp-next-bar {
-    position: sticky;
-    bottom: 0;
-    padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
-    background: var(--home-bg);
+}
+@media (max-height: 760px) {
+  .tp-app .tp-keyboard-hint {
+    display: none;
   }
-  .tp-footer {
-    font-size: var(--tp-secondary);
+  .tp-app .tp-feedback {
+    min-height: 0;
+  }
+}
+@media (max-height: 600px) {
+  .tp-app .tp-options button {
+    min-height: 44px;
+    padding-block: 2px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tp-app *,
+  .tp-result-actions {
+    animation: tp-fade 200ms ease-out both !important;
+  }
+  .tp-answer-card {
+    transform: none !important;
+    transition: opacity 200ms ease-out !important;
+  }
+  .tp-app
+    *:not(
+      .tp-summary,
+      .tp-result-actions,
+      .tp-answer-card,
+      .tp-question,
+      .tp-body
+    ),
   .tp-app *::before,
   .tp-app *::after {
     animation: none !important;
@@ -834,5 +1085,10 @@ html:has(.tp-sheet[open]) {
   }
   .tp-app button:active {
     transform: none !important;
+  }
+}
+@keyframes tp-fade {
+  from {
+    opacity: 0;
   }
 }

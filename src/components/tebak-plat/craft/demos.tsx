@@ -1,13 +1,12 @@
 "use client";
 import { Check } from "lucide-react";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { PlateDeal } from "./plate-deal";
 import { PlateReveal } from "./plate-reveal";
 import { StreakCounter } from "./streak-counter";
 import { ModeSwitch } from "./mode-switch";
-import { ResultReceipt } from "./result-receipt";
+import { ResultSummary } from "./result-summary";
 import { Plate } from "../plate";
-import { receiptFont } from "../font";
 import { plateExamples } from "../plate-examples";
 export function CraftDemo({ kind, source }: { kind: string; source: string }) {
   const [step, setStep] = useState(0);
@@ -49,12 +48,12 @@ export function CraftDemo({ kind, source }: { kind: string; source: string }) {
             <PlateReveal
               front={<Plate text="L 1234 AB" />}
               back={
-                <div className={`tp-answer-paper ${receiptFont.className}`}>
-                  <span className="tp-paper-status">
-                    <Check size={16} aria-hidden /> Benar
+                <div className="tp-reveal-card">
+                  <span className="tp-answer-status" data-correct>
+                    <Check size={16} aria-hidden /> Kamu benar
                   </span>
-                  <strong>SURABAYA</strong>
-                  <span>JAWA TIMUR</span>
+                  <strong>Surabaya</strong>
+                  <span>Kode L · Jawa Timur</span>
                 </div>
               }
               revealed={revealed}
@@ -82,10 +81,15 @@ export function CraftDemo({ kind, source }: { kind: string; source: string }) {
         {kind === "result" && (
           <div
             key={step}
-            className={receiptFont.className}
-            style={{ width: "100%" }}
+            style={
+              {
+                width: "100%",
+                maxWidth: 390,
+                "--tp-stage": "var(--home-bg)",
+              } as CSSProperties
+            }
           >
-            <ResultReceipt
+            <ResultSummary
               results={[
                 true,
                 true,
@@ -98,7 +102,11 @@ export function CraftDemo({ kind, source }: { kind: string; source: string }) {
                 true,
                 true,
               ]}
-              subtitle="13 Okt"
+              context="Indonesia · Harian 13 Okt"
+              stats={[
+                { label: "Streak terbaik", value: 3 },
+                { label: "Rekor streak", value: 6 },
+              ]}
             />
           </div>
         )}
@@ -120,7 +128,7 @@ export function CraftDemo({ kind, source }: { kind: string; source: string }) {
         )}
         {kind !== "mode" && kind !== "plate" && (
           <button
-            className="tp-outline"
+            className="tp-secondary"
             onClick={() =>
               kind === "reveal" ? setRevealed((v) => !v) : setStep((v) => v + 1)
             }
@@ -131,7 +139,7 @@ export function CraftDemo({ kind, source }: { kind: string; source: string }) {
                 ? "Flip plate"
                 : kind === "streak"
                   ? "Add to streak"
-                  : "Replay receipt"}
+                  : "Replay summary"}
           </button>
         )}
         {kind === "streak" && (
@@ -139,7 +147,7 @@ export function CraftDemo({ kind, source }: { kind: string; source: string }) {
             Break streak
           </button>
         )}
-        <button className="tp-outline" onClick={copy}>
+        <button className="tp-secondary" onClick={copy}>
           {copied ? "Copied" : "Copy code"}
         </button>
       </div>

@@ -33,9 +33,10 @@ test("mobile daily game, keyboard shortcuts, persisted best, share output and da
     await page.keyboard.press("Enter");
   }
   await expect(
-    page.getByRole("heading", { name: "10 dari 10 benar" }),
-  ).toBeVisible();
-  await expect(page.getByLabel("Hasil permainan")).toContainText("10 / 10");
+    page.getByRole("heading", { name: /^10 dari 10 benar\./ }),
+  ).toBeFocused();
+  await expect(page.getByLabel("Hasil permainan")).toContainText("10/10");
+  await expect(page.locator(".tp-summary-dot[data-correct]")).toHaveCount(10);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "Bagikan", exact: true }).click();
   const clipboard = await page.evaluate(() => navigator.clipboard.readText());
@@ -61,7 +62,8 @@ test("mobile daily game, keyboard shortcuts, persisted best, share output and da
     ).toBeFocused();
     await page.keyboard.press("Enter");
   }
-  await expect(page.locator(".tp-best")).toContainText("Rekor streak 10");
+  await expect(page.locator(".tp-best dt")).toHaveText("Rekor streak");
+  await expect(page.locator(".tp-best dd")).toHaveText("10");
   expect(errors).toEqual([]);
 });
 
@@ -106,24 +108,47 @@ test("country mode, reduced motion, no overflow and source reveal", async ({
       .locator(".tp-options")
       .getByRole("button", { name: answer.name, exact: false })
       .click();
+    const card = page.locator(".tp-answer-card");
+    await expect(card.getByText(answer.name, { exact: true })).toBeVisible();
     await expect(
-      page.locator(".tp-answer-paper").getByText(answer.name, { exact: true }),
+      page.locator(".tp-stage").getByRole("img", { name: /Plat:/ }).last(),
     ).toBeVisible();
-    const transform = await page
-      .locator(".tp-plate-size")
-      .evaluate(
-        (node) =>
-          getComputedStyle(node.firstElementChild!.firstElementChild!)
-            .transform,
-      );
-    expect(transform).toBe("none");
+    const fit = await page.locator(".tp-answer").evaluate((node) => {
+      const clip = node.firstElementChild!;
+      const box = clip.getBoundingClientRect();
+      const link = clip.querySelector("a")!.getBoundingClientRect();
+      return {
+        clipped: clip.scrollHeight > clip.clientHeight + 1,
+        inside: [...clip.querySelectorAll("*")].every((child) => {
+          const r = child.getBoundingClientRect();
+          return r.left >= box.left - 1 && r.right <= box.right + 1;
+        }),
+        link: link.height,
+      };
+    });
+    expect(fit).toEqual({ clipped: false, inside: true, link: 44 });
+    await expect(card.getByRole("link", { name: "Lihat sumber" })).toHaveAttribute(
+      "href",
+      answer.source.url,
+    );
     await page
       .getByRole("button", {
         name: i === 9 ? "Lihat hasil" : "Lanjut",
       })
       .click();
   }
-  await expect(page.locator(".tp-receipt")).toContainText("10 / 10");
+  await expect(page.locator(".tp-summary")).toContainText("10/10");
+  expect(
+    await page
+      .locator(".tp-summary")
+      .evaluate((node) => getComputedStyle(node).animationName),
+  ).toBe("tp-summary-fade");
+  expect(
+    await page
+      .locator(".tp-summary-dot")
+      .first()
+      .evaluate((node) => getComputedStyle(node).animationName),
+  ).toBe("none");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -141,7 +166,7 @@ test("craft components render, interact and copy standalone code", async ({
   await expect(page.locator("article")).toHaveCount(6);
   await page.getByRole("button", { name: "Flip plate" }).click();
   await expect(
-    page.locator("article").nth(1).getByText("SURABAYA", { exact: true }),
+    page.locator("article").nth(1).getByText("Surabaya", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Add to streak" }).click();
   await expect(page.getByLabel("Streak 1", { exact: true })).toBeVisible();
@@ -192,7 +217,9 @@ test("wrong answers reset streak and rapid repeated selection scores once", asyn
       `${Math.min(i + 1, 2)} benar`,
     );
     if (i === 2) {
-      await expect(page.locator(".tp-feedback")).toContainText("Bukan. Itu");
+      await expect(page.locator(".tp-feedback")).toContainText(
+        "Meleset. Yang benar",
+      );
       await expect(page.getByLabel("Streak 0", { exact: true })).toBeVisible();
     }
     await page.getByRole("button", { name: "Lanjut" }).click();
@@ -280,6 +307,21 @@ test("one control row, one primary action and the first plate above the fold", a
     await page.setViewportSize(viewport);
     await page.goto("/tebak-plat?seed=layout-audit");
     await page.locator(".tp-app[data-ready=true]").waitFor();
+    const header = page.locator(".tp-header");
+    await expect(
+      header.getByRole("heading", { level: 1, name: "Tebak Plat" }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: /evanyudis/i })).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: /Di balik interaksinya/ }),
+    ).toHaveCount(0);
+    const title = await header.locator("h1").boundingBox();
+    const toggle = await header
+      .getByRole("button", { name: "Ganti tema" })
+      .boundingBox();
+    expect(toggle!.width).toBeGreaterThanOrEqual(44);
+    expect(toggle!.height).toBeGreaterThanOrEqual(44);
+    expect(toggle!.x - (title!.x + title!.width)).toBeLessThan(8);
     await expect(page.locator("main .tp-primary")).toHaveCount(1);
     await expect(page.locator(".tp-game-toolbar")).toHaveCount(1);
     await expect(
@@ -334,6 +376,8 @@ test("answer tags and changing rounds keep the layout stable", async ({
   const baseline = await bounds();
   for (let i = 0; i < 10; i++) {
     await page.locator(".tp-options button").first().click();
+    // The answer card takes the question's slot under the plate, so nothing moves.
+    await expect(page.locator(".tp-prompt[data-answered]")).toHaveCount(1);
     expect(await bounds()).toEqual(baseline);
     const tags = await page
       .locator(".tp-option-result")
@@ -349,12 +393,20 @@ test("answer tags and changing rounds keep the layout stable", async ({
         exact: true,
       })
       .click();
-    if (i < 9) expect(await bounds()).toEqual(baseline);
+    if (i < 9) await expect.poll(bounds).toEqual(baseline);
   }
-  await expect(page.locator("main .tp-primary")).toHaveCount(1);
+  await expect(page.locator("main .tp-primary")).toHaveText("Main lagi");
   await expect(
-    page.getByRole("button", { name: "Bagikan", exact: true }),
-  ).toBeVisible();
+    page.locator(".tp-result-actions .tp-secondary"),
+  ).toHaveText("Bagikan");
+  for (const box of await page
+    .locator(".tp-result-actions button")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().toJSON()),
+    )) {
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.bottom).toBeLessThanOrEqual(844);
+  }
   await expect(page.locator(".tp-share-fallback")).toHaveCount(0);
 });
 
@@ -379,6 +431,7 @@ test("About sheet traps focus, suppresses game shortcuts and restores its trigge
   await expect(sheet.getByRole("link").last()).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(sheet.getByRole("button", { name: "Tutup" })).toBeFocused();
+  await expect(sheet).toHaveCSS("opacity", "1");
   const audit = await new AxeBuilder({ page }).include(".tp-sheet").analyze();
   expect(audit.violations).toEqual([]);
   await page.keyboard.press("Escape");
@@ -439,7 +492,7 @@ test("share falls back to clipboard after native failure and reveals manual text
       },
     }),
   );
-  await page.locator(".tp-result-actions .tp-primary").click();
+  await page.getByRole("button", { name: "Bagikan", exact: true }).click();
   await expect(page.locator(".tp-share-fallback")).toHaveCount(0);
 });
 
@@ -490,9 +543,13 @@ test("revealed answer text passes AA in both themes", async ({ page }) => {
     await page.goto("/tebak-plat?d=2026-10-14");
     if (dark) await page.getByRole("button", { name: "Ganti tema" }).click();
     await page.locator(".tp-options button").first().click();
-    await expect(page.locator(".tp-answer-paper")).toBeVisible();
+    await expect(page.locator(".tp-answer-card")).toBeVisible();
+    await expect(page.locator(".tp-answer-card").locator("..")).toHaveCSS(
+      "opacity",
+      "1",
+    );
     const audit = await new AxeBuilder({ page })
-      .include(".tp-answer-paper")
+      .include(".tp-answer-card")
       .withRules(["color-contrast"])
       .analyze();
     expect(audit.violations).toEqual([]);
@@ -666,4 +723,110 @@ test("active backdrop morphs with the plate and reduced motion switches instantl
     "height",
     "152",
   );
+});
+
+test("the old plate leaves with its own content before the next one enters", async ({
+  page,
+}) => {
+  const rounds = makeRounds("daerah", "2026-10-13");
+  const deals = () =>
+    page
+      .locator("[data-deal]")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => [
+          node.getAttribute("data-deal"),
+          node.querySelector("[role=img]")?.getAttribute("aria-label") ?? "",
+        ]),
+      );
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/tebak-plat?d=2026-10-13");
+    await page.locator(".tp-app[data-ready=true]").waitFor();
+    await page.locator(".tp-options button").first().click();
+    await page.locator(".tp-next").click();
+    const during = await deals();
+    expect(during[0][0]).toBe("daerah-0");
+    expect(during[0][1]).toContain(rounds[0].plate);
+    // Full motion waits for the exit; reduced motion overlaps both plates for a cross-fade.
+    expect(during.length).toBe(reducedMotion === "reduce" ? 2 : 1);
+    await expect.poll(deals).toEqual([
+      ["daerah-1", expect.stringContaining(rounds[1].plate)],
+    ]);
+  }
+});
+
+test("game and result fit one fixed viewport with the CTA and footer pinned to the bottom", async ({
+  page,
+}) => {
+  const layout = () =>
+    page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const box = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect();
+      const body = document.querySelector(".tp-body")!;
+      return {
+        pageScroll: document.scrollingElement!.scrollHeight - innerHeight,
+        bodyOverflow: body.scrollHeight - body.clientHeight,
+        header: Math.round(box(".tp-header").top),
+        footer: Math.round(box(".tp-footer").bottom),
+        ctaAboveFooter:
+          box(".tp-bottom-bar").bottom <= box(".tp-footer").top + 0.5,
+        height: innerHeight,
+        stage: document.querySelector(".tp-stage")
+          ? Math.round(box(".tp-stage").height)
+          : null,
+      };
+    });
+  // The stage grows into spare height; these floors are the frame sizes the fixed screen leaves room for.
+  const stageFloor: Record<string, number> = {
+    "375x667": 120,
+    "390x844": 170,
+    "1280x800": 180,
+  };
+  // 320x568 already scrolls internally; a larger frame must never add to it.
+  const overflowCeiling: Record<string, number> = { daerah: 62, negara: 26 };
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 375, height: 667 },
+    { width: 390, height: 844 },
+    { width: 1280, height: 800 },
+  ])
+    for (const mode of ["daerah", "negara"]) {
+      const size = `${viewport.width}x${viewport.height}`;
+      await page.setViewportSize(viewport);
+      await page.goto(`/tebak-plat?d=2026-10-13&mode=${mode}`);
+      await page.locator(".tp-app[data-ready=true]").waitFor();
+      const states = [await layout()];
+      await page.locator(".tp-options button").nth(1).click();
+      states.push(await layout());
+      // Answering never changes how much the middle area needs, or the frame size.
+      expect(states[1].bodyOverflow).toBe(states[0].bodyOverflow);
+      expect(states[1].stage).toBe(states[0].stage);
+      if (stageFloor[size]) {
+        expect(states[0].stage).toBeGreaterThanOrEqual(stageFloor[size]);
+        await page.locator(".tp-next").click();
+        await expect
+          .poll(async () => (await layout()).stage)
+          .toBe(states[0].stage);
+      } else {
+        expect(states[0].bodyOverflow).toBeLessThanOrEqual(
+          overflowCeiling[mode],
+        );
+      }
+      for (let i = stageFloor[size] ? 1 : 0; i < 10; i++) {
+        if (i) await page.locator(".tp-options button").first().click();
+        await page.locator(".tp-next").click();
+      }
+      await expect(page.locator(".tp-summary")).toBeVisible();
+      states.push(await layout());
+      for (const state of states) {
+        expect(state.pageScroll).toBe(0);
+        expect(state.header).toBe(0);
+        expect(state.footer).toBe(state.height);
+        expect(state.ctaAboveFooter).toBe(true);
+        // Only the smallest supported phone may scroll, and only inside the middle area.
+        if (viewport.height > 568) expect(state.bodyOverflow).toBe(0);
+      }
+    }
 });

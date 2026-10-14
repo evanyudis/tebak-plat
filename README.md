@@ -1,6 +1,6 @@
 # Tebak Plat
 
-A small Indonesian plate guessing game: ten rounds, regional and country modes, daily challenges, lookup, shareable receipts, offline play, and six craft demos.
+A small Indonesian plate guessing game: ten rounds, regional and country modes, daily challenges, lookup, shareable results, offline play, and six craft demos.
 
 ## Run
 
@@ -25,6 +25,6 @@ Import this repository into Vercel as a Next.js project. Root directory: reposit
 
 ## Data and design
 
-See [SOURCES.md](SOURCES.md) for verified mappings, sources, font licences and coverage limitations. Plates are illustrative SVGs with synthetic registrations; the app does not query vehicle owners or tax data. Bundled Inter and DotGothic16 fonts include their OFL licences.
+See [SOURCES.md](SOURCES.md) for verified mappings, sources, font licences and coverage limitations. Plates are illustrative SVGs with synthetic registrations; the app does not query vehicle owners or tax data. The bundled Inter font includes its OFL licence.
 
 The game components and reusable demos live in `src/components/tebak-plat/`; detailed implementation notes are in its README. The prior local mobile audit scored accessibility 100 and performance 86; the 95 performance goal remains open.
