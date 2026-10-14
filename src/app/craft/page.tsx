@@ -28,7 +28,7 @@ export default async function CraftPage() {
           fs.readFileSync(path.join(directory, file), "utf8"),
         );
         const source = data.kind === "plate"
-          ? `/* D-DIN licence\n${fs.readFileSync(path.join(root, "src/fonts/tebak-plat/D-DIN-COPYING.txt"), "utf8")}\n*/\n` + ["plate.tsx", "plate-designs.ts", "plate-typography.ts", "plate-glyphs.ts", "plate-examples.ts", "data/types.ts", "data/world-plates.ts"].map((filename) =>
+          ? `/* Self-hosted font assets required: src/fonts/tebak-plat/{D-DINCondensed-Bold,D-DINCondensed,D-DIN}.woff2.\nSource: https://github.com/amcchord/datto-d-din (SIL OFL 1.1). Preserve the localFont paths when copying.\nD-DIN licence\n${fs.readFileSync(path.join(root, "src/fonts/tebak-plat/D-DIN-COPYING.txt"), "utf8")}\n*/\n` + ["plate.tsx", "plate-geometry.ts", "plate-frame.tsx", "plate-designs.ts", "plate-typography.ts", "plate-glyphs.ts", "plate-examples.ts", "data/types.ts", "data/world-plates.ts"].map((filename) =>
               `// File: ${filename}\n${fs.readFileSync(path.join(root, "src/components/tebak-plat", filename), "utf8")}`,
             ).join("\n\n")
           : fs.readFileSync(

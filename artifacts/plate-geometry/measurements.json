@@ -1,0 +1,137 @@
+[
+  {
+    "width": 320,
+    "dpr": 1,
+    "cls": 0,
+    "plates": [
+      {
+        "viewBox": "0 0 430 135",
+        "width": 264,
+        "height": 82.875
+      },
+      {
+        "viewBox": "0 0 520 110",
+        "width": 264,
+        "height": 55.84375
+      },
+      {
+        "viewBox": "0 0 305 152",
+        "width": 264,
+        "height": 131.5625
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "dpr": 2,
+    "cls": 0,
+    "plates": [
+      {
+        "viewBox": "0 0 430 135",
+        "width": 264,
+        "height": 82.875
+      },
+      {
+        "viewBox": "0 0 520 110",
+        "width": 264,
+        "height": 55.84375
+      },
+      {
+        "viewBox": "0 0 305 152",
+        "width": 264,
+        "height": 131.5625
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "dpr": 1,
+    "cls": 0,
+    "plates": [
+      {
+        "viewBox": "0 0 430 135",
+        "width": 680,
+        "height": 213.484375
+      },
+      {
+        "viewBox": "0 0 520 110",
+        "width": 680,
+        "height": 143.84375
+      },
+      {
+        "viewBox": "0 0 305 152",
+        "width": 680,
+        "height": 338.875
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "dpr": 2,
+    "cls": 0,
+    "plates": [
+      {
+        "viewBox": "0 0 430 135",
+        "width": 680,
+        "height": 213.484375
+      },
+      {
+        "viewBox": "0 0 520 110",
+        "width": 680,
+        "height": 143.84375
+      },
+      {
+        "viewBox": "0 0 305 152",
+        "width": 680,
+        "height": 338.875
+      }
+    ]
+  },
+  {
+    "width": 1280,
+    "dpr": 1,
+    "cls": 0,
+    "plates": [
+      {
+        "viewBox": "0 0 430 135",
+        "width": 680,
+        "height": 213.484375
+      },
+      {
+        "viewBox": "0 0 520 110",
+        "width": 680,
+        "height": 143.84375
+      },
+      {
+        "viewBox": "0 0 305 152",
+        "width": 680,
+        "height": 338.875
+      }
+    ]
+  },
+  {
+    "width": 1280,
+    "dpr": 2,
+    "cls": 0,
+    "plates": [
+      {
+        "viewBox": "0 0 430 135",
+        "width": 680,
+        "height": 213.484375
+      },
+      {
+        "viewBox": "0 0 520 110",
+        "width": 680,
+        "height": 143.84375
+      },
+      {
+        "viewBox": "0 0 305 152",
+        "width": 680,
+        "height": 338.875
+      }
+    ]
+  },
+  {
+    "gameDebugOverlay": 1
+  }
+]

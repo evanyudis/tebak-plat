@@ -68,3 +68,17 @@ describe("similar-looking country choices", () => {
   });
 
 });
+
+describe("one millimetre coordinate system", () => {
+  it("uses equal visible rim insets for ID, EU and the US size fixture", async () => {
+    const { plateGeometry } = await import("../../src/components/tebak-plat/plate-geometry");
+    const france = worldPlates.find((entry) => entry.id === "FR")!;
+    for (const geometry of [plateGeometry(), plateGeometry(france), plateGeometry(undefined, [305, 152])]) {
+      const { rim, width, height, stroke } = geometry;
+      expect([rim.x - stroke / 2, rim.y - stroke / 2,
+        width - rim.x - rim.width - stroke / 2, height - rim.y - rim.height - stroke / 2]).toEqual([4, 4, 4, 4]);
+      expect(rim.rx).toBe(geometry.outerRadius - rim.x);
+    }
+    expect(plateGeometry(france)).toMatchObject({ width: 520, height: 110 });
+  });
+});

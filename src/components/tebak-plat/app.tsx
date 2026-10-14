@@ -27,6 +27,7 @@ import { receiptFont } from "./font";
 import { worldPlates } from "./data/world-plates";
 import { idPlates } from "./data/id-plates";
 import { Plate } from "./plate";
+import { PlateFrame } from "./plate-frame";
 import { matchCountryOptions } from "./plate-choices";
 import { plateExamples } from "./plate-examples";
 import { PlateDeal } from "./craft/plate-deal";
@@ -482,8 +483,7 @@ function Game({
                       ? "DARI DAERAH MANA?"
                       : "DARI NEGARA MANA?"}
                   </span>
-                  <div className="tp-deck">
-                    <div className="tp-deck-under" aria-hidden />
+                  <PlateFrame className="tp-deck" world={world} instant={instant}>
                     <PlateDeal
                       dealKey={`${initial.mode}-${index}`}
                       instant={instant || index === 0}
@@ -492,7 +492,7 @@ function Game({
                         <PlateReveal
                           revealed={!!selected}
                           instant={instant}
-                          front={<Plate text={round.plate} world={world} />}
+                          front={<Plate text={round.plate} world={world} backdrop />}
                           back={
                             <div className="tp-answer-paper">
                               <span>
@@ -511,7 +511,7 @@ function Game({
                         />
                       </div>
                     </PlateDeal>
-                  </div>
+                  </PlateFrame>
                   <span className="tp-stage-note">
                     {initial.mode === "daerah"
                       ? "Model putih · nomor contoh"
