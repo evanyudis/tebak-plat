@@ -6,7 +6,10 @@ export const metadata: Metadata = {
   title: "Tebak Plat",
   description: "Permainan kecil di perjalanan.",
 };
-export const viewport: Viewport = { viewportFit: "cover" };
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" suppressHydrationWarning>
