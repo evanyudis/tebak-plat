@@ -221,6 +221,15 @@ test("wrong answers reset streak and rapid repeated selection scores once", asyn
         "Meleset. Yang benar",
       );
       await expect(page.getByLabel("Streak 0", { exact: true })).toBeVisible();
+      await expect(page.locator(".tp-answer-text")).toContainText("Jawaban benar");
+      const correct = await page.locator('[data-status="correct"]').evaluate(
+        (node) => getComputedStyle(node).backgroundColor,
+      );
+      const wrong = await page.locator('[data-status="wrong"]').evaluate(
+        (node) => getComputedStyle(node).backgroundColor,
+      );
+      expect(correct).not.toBe(wrong);
+      await expect(page.locator('[data-status="quiet"]').first()).toHaveCSS("opacity", "0.5");
     }
     await page.getByRole("button", { name: "Lanjut" }).click();
   }
@@ -829,4 +838,115 @@ test("game and result fit one fixed viewport with the CTA and footer pinned to t
         if (viewport.height > 568) expect(state.bodyOverflow).toBe(0);
       }
     }
+});
+
+test("daily chip toggles visibly and navigation uses secondary buttons", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-10-14T10:00:00Z"));
+  await page.goto("/tebak-plat?seed=2026-10-14");
+  const daily = page.getByRole("button", { name: "Harian", exact: true });
+  await expect(daily).toBeEnabled();
+  await expect(daily).toHaveAttribute("aria-pressed", "false");
+  const switchBox = await page.getByRole("group", { name: "Mode permainan" }).boundingBox();
+  expect((await daily.boundingBox())!.height).toBe(switchBox!.height);
+  const inactive = await daily.evaluate(
+    (node) => getComputedStyle(node).backgroundColor,
+  );
+  await page.locator(".tp-options button").first().click();
+  await daily.click();
+  await expect(daily).toHaveAttribute("aria-pressed", "true");
+  expect(new URL(page.url()).searchParams.get("d")).toBe("2026-10-14");
+  await expect(page.locator(".tp-score")).toContainText("0 benar");
+  await expect(page.locator(".tp-options button").first()).toHaveAttribute(
+    "aria-disabled",
+    "false",
+  );
+  expect(
+    await daily.evaluate((node) => getComputedStyle(node).backgroundColor),
+  ).not.toBe(inactive);
+  await daily.hover();
+  expect(
+    (await new AxeBuilder({ page }).include(".tp-game-toolbar").analyze())
+      .violations,
+  ).toEqual([]);
+  await daily.focus();
+  await page.keyboard.press("Space");
+  await expect(daily).toHaveAttribute("aria-pressed", "false");
+  await expect(daily).toBeFocused();
+  expect(new URL(page.url()).searchParams.has("d")).toBe(false);
+  const lookup = page.getByRole("button", { name: "Cek plat", exact: true });
+  expect(await lookup.evaluate((node) => getComputedStyle(node).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+  expect((await lookup.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await lookup.click();
+  const back = page.getByRole("button", { name: "Balik main", exact: true });
+  expect(await back.evaluate((node) => getComputedStyle(node).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+  for (const button of [lookup, back]) {
+    if (await button.isVisible()) {
+      const box = await button.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+  }
+  await back.click();
+  await expect(page.locator(".tp-game-toolbar")).toBeVisible();
+});
+
+test("finishing daily locks its chip after replay and reload, without locking another mode", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-10-14T10:00:00Z"));
+  await page.goto("/tebak-plat?seed=daily-completion-test");
+  const daily = page.getByRole("button", { name: "Harian", exact: true });
+  await expect(daily).toBeEnabled();
+  await daily.click();
+  await page.locator(".tp-app[data-ready=true]").waitFor();
+  for (let i = 0; i < 10; i++) {
+    await page.keyboard.press("1");
+    const next = page.getByRole("button", {
+      name: i === 9 ? "Lihat hasil" : "Lanjut",
+      exact: true,
+    });
+    await expect(next).toBeFocused();
+    if (i === 9) {
+      await expect(daily).toBeDisabled();
+      await expect(page.locator(".tp-score")).toContainText("Selesai");
+    }
+    await page.keyboard.press("Enter");
+  }
+  await page.getByRole("button", { name: "Main lagi", exact: true }).click();
+  expect(new URL(page.url()).searchParams.has("d")).toBe(false);
+  await expect(daily).toBeDisabled();
+  await page.reload();
+  await expect(daily).toBeDisabled();
+  await expect(daily).toHaveAttribute("title", /sudah selesai/);
+  await page.getByRole("button", { name: "Dunia", exact: true }).click();
+  await expect(daily).toBeEnabled();
+  await page.getByRole("button", { name: "Indonesia", exact: true }).click();
+  await expect(daily).toBeDisabled();
+  await page.getByRole("button", { name: "Ganti tema" }).click();
+  expect(
+    (await new AxeBuilder({ page }).include(".tp-app").analyze()).violations,
+  ).toEqual([]);
+});
+
+test("daily completion refreshes across tabs and unlocks at Jakarta midnight", async ({
+  page,
+  context,
+}) => {
+  await page.clock.install({ time: new Date("2026-10-14T16:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-10-14T16:01:00Z"));
+  await page.goto("/tebak-plat?seed=daily-midnight-test");
+  const daily = page.getByRole("button", { name: "Harian", exact: true });
+  await expect(daily).toBeEnabled();
+  const other = await context.newPage();
+  await other.goto("/tebak-plat?seed=other-tab");
+  await other.evaluate(() =>
+    localStorage.setItem("tp-daily-completed:2026-10-14:daerah", "1"),
+  );
+  await expect(daily).toBeDisabled();
+  await page.clock.fastForward(60 * 60 * 1000 + 1);
+  await expect(daily).toBeEnabled();
+  await daily.click();
+  expect(new URL(page.url()).searchParams.get("d")).toBe("2026-10-15");
+  await other.close();
 });
