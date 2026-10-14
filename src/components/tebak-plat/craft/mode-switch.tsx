@@ -49,10 +49,9 @@ export function ModeSwitch<T extends string>({
             transform: `translateX(${index * 100}%)`,
             borderRadius: 999,
             background: "var(--home-bg, #fafafa)",
-            boxShadow: "0 1px 2px oklch(0 0 0 / 0.08)",
             transition: instant
               ? "none"
-              : "transform 220ms cubic-bezier(0.32, 0.72, 0, 1)",
+              : "transform var(--tp-segment-duration, 220ms) var(--tp-segment-ease, cubic-bezier(0.32, 0.72, 0, 1))",
             zIndex: -1,
           } as CSSProperties
         }
@@ -68,7 +67,7 @@ export function ModeSwitch<T extends string>({
               thumb.current.style.transition =
                 keyboard || instant
                   ? "none"
-                  : "transform 220ms cubic-bezier(0.32, 0.72, 0, 1)";
+                  : "transform var(--tp-segment-duration, 220ms) var(--tp-segment-ease, cubic-bezier(0.32, 0.72, 0, 1))";
             onChange(option.value, keyboard);
           }}
           style={{
@@ -76,10 +75,11 @@ export function ModeSwitch<T extends string>({
             border: 0,
             minWidth: 44,
             minHeight: 44,
-            padding: "0 14px",
+            padding: "0 10px",
             background: "transparent",
             borderRadius: 999,
             font: "inherit",
+            fontSize: "var(--tp-secondary, 15px)",
             fontWeight: 500,
             color:
               value === option.value

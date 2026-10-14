@@ -1,4 +1,5 @@
 "use client";
+import { Check, X } from "lucide-react";
 import {
   m as motion,
   LazyMotion,
@@ -33,12 +34,13 @@ export function ResultReceipt({
           width: "100%",
           maxWidth: 340,
           marginInline: "auto",
-          padding: "32px 24px 40px",
-          background: "oklch(0.975 0.008 95)",
-          color: "oklch(0.29 0 0)",
+          padding: "28px 24px 32px",
+          background: "var(--tp-paper, oklch(0.975 0.008 95))",
+          color: "var(--tp-paper-ink, oklch(0.29 0 0))",
           fontFamily: "inherit",
+          fontVariantNumeric: "tabular-nums",
           textAlign: "center",
-          boxShadow: "0 8px 24px rgb(0 0 0 / 0.16)",
+          boxShadow: "var(--tp-paper-shadow, 0 8px 24px rgb(0 0 0 / 0.16))",
         }}
       >
         <p style={{ fontSize: 22, margin: 0, textTransform: "uppercase" }}>
@@ -95,12 +97,20 @@ export function ResultReceipt({
                 border: "1px solid currentColor",
                 borderRadius: 4,
                 height: 38,
-                background: v ? "oklch(0.29 0 0)" : "transparent",
-                color: v ? "oklch(0.975 0.008 95)" : "oklch(0.29 0 0)",
+                background: v
+                  ? "var(--tp-paper-ink, oklch(0.29 0 0))"
+                  : "transparent",
+                color: v
+                  ? "var(--tp-paper, oklch(0.975 0.008 95))"
+                  : "var(--tp-paper-ink, oklch(0.29 0 0))",
                 fontSize: 20,
               }}
             >
-              {v ? "✓" : "×"}
+              {v ? (
+                <Check size={20} strokeWidth={2} />
+              ) : (
+                <X size={20} strokeWidth={2} />
+              )}
             </motion.span>
           ))}
         </div>
@@ -118,15 +128,6 @@ export function ResultReceipt({
         <div aria-hidden style={{ whiteSpace: "nowrap", overflow: "hidden" }}>
           ===========================
         </div>
-        <p
-          style={{
-            fontSize: 14,
-            margin: "20px 0 0",
-            textTransform: "uppercase",
-          }}
-        >
-          Sampai tebakan berikutnya.
-        </p>
         <style>{`.tp-receipt{mask-image:linear-gradient(black,black),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4'%3E%3Cpath d='M0 0H8V2L6 4L4 2L2 4L0 2Z' fill='black'/%3E%3C/svg%3E");mask-size:100% calc(100% - 4px),8px 4px;mask-position:top,bottom;mask-repeat:no-repeat,repeat-x}`}</style>
       </motion.div>
     </LazyMotion>

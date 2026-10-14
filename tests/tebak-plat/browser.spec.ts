@@ -21,17 +21,23 @@ test("mobile daily game, keyboard shortcuts, persisted best, share output and da
     await page.keyboard.press(String(optionIndex + 1));
     await expect(
       page.getByRole("button", {
-        name: i === 9 ? "Lihat hasil" : "Plat berikutnya",
+        name: i === 9 ? "Lihat hasil" : "Lanjut",
       }),
     ).toBeEnabled();
+    await expect(
+      page.getByRole("button", {
+        name: i === 9 ? "Lihat hasil" : "Lanjut",
+        exact: true,
+      }),
+    ).toBeFocused();
     await page.keyboard.press("Enter");
   }
   await expect(
-    page.getByRole("heading", { name: "Wah, anak jalanan sejati." }),
+    page.getByRole("heading", { name: "10 dari 10 benar" }),
   ).toBeVisible();
   await expect(page.getByLabel("Hasil permainan")).toContainText("10 / 10");
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.getByRole("button", { name: "Salin hasil", exact: true }).click();
+  await page.getByRole("button", { name: "Bagikan", exact: true }).click();
   const clipboard = await page.evaluate(() => navigator.clipboard.readText());
   expect(clipboard).toContain("10/10 🔥10");
   expect(clipboard).toContain("r=1111111111");
@@ -41,7 +47,21 @@ test("mobile daily game, keyboard shortcuts, persisted best, share output and da
   const audit = await new AxeBuilder({ page }).include(".tp-app").analyze();
   expect(audit.violations).toEqual([]);
   await page.reload();
-  await expect(page.locator(".tp-stats")).toContainText("Rekor streak10/10");
+  await page.locator(".tp-app[data-ready=true]").waitFor();
+  for (let i = 0; i < 10; i++) {
+    const optionIndex = rounds[i].options.findIndex(
+      (o) => o.id === rounds[i].answer,
+    );
+    await page.keyboard.press(String(optionIndex + 1));
+    await expect(
+      page.getByRole("button", {
+        name: i === 9 ? "Lihat hasil" : "Lanjut",
+        exact: true,
+      }),
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+  }
+  await expect(page.locator(".tp-best")).toContainText("Rekor streak 10");
   expect(errors).toEqual([]);
 });
 
@@ -50,6 +70,9 @@ test("normalizes lookup, rejects garbage, and honours URL state", async ({
 }) => {
   await page.goto("/tebak-plat?cek=l1234ab");
   await expect(page.locator(".tp-lookup-result")).toContainText("Surabaya");
+  await expect(
+    page.locator(".tp-lookup-result").getByText("Surabaya", { exact: true }),
+  ).toHaveCount(1);
   await expect(page.locator(".tp-lookup-result")).toContainText(
     "Detail huruf belakang belum ada datanya.",
   );
@@ -96,7 +119,7 @@ test("country mode, reduced motion, no overflow and source reveal", async ({
     expect(transform).toBe("none");
     await page
       .getByRole("button", {
-        name: i === 9 ? "Lihat hasil" : "Plat berikutnya",
+        name: i === 9 ? "Lihat hasil" : "Lanjut",
       })
       .click();
   }
@@ -165,14 +188,14 @@ test("wrong answers reset streak and rapid repeated selection scores once", asyn
       .locator(".tp-options")
       .getByRole("button", { name, exact: false })
       .dblclick();
-    await expect(page.locator(".tp-stats")).toContainText(
-      `Benar${Math.min(i + 1, 2)}/10`,
+    await expect(page.locator(".tp-score")).toContainText(
+      `${Math.min(i + 1, 2)} benar`,
     );
     if (i === 2) {
-      await expect(page.locator(".tp-feedback")).toContainText("Yah, itu");
+      await expect(page.locator(".tp-feedback")).toContainText("Bukan. Itu");
       await expect(page.getByLabel("Streak 0", { exact: true })).toBeVisible();
     }
-    await page.getByRole("button", { name: "Plat berikutnya" }).click();
+    await page.getByRole("button", { name: "Lanjut" }).click();
   }
   const audit = await new AxeBuilder({ page }).include(".tp-app").analyze();
   expect(audit.violations).toEqual([]);
@@ -212,11 +235,9 @@ test("production game reloads offline and keeps lookup browser-local", async ({
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator(".tp-options button")).toHaveCount(4);
-  await page.getByRole("button", { name: "Tebak negara", exact: true }).click();
+  await page.getByRole("button", { name: "Dunia", exact: true }).click();
   await expect(page.locator("svg[data-plate-model]")).toBeVisible();
-  await page
-    .getByRole("button", { name: "Cek plat kamu", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Cek plat", exact: true }).click();
   await page.getByLabel("Nomor plat").fill("l1234ab");
   await page.getByRole("button", { name: "Cek", exact: true }).click();
   await expect(page.locator(".tp-lookup-result")).toContainText("Surabaya");
@@ -232,14 +253,14 @@ test("keyboard mode switch resets the game and skips thumb animation", async ({
   await page.keyboard.press("1");
   await expect(page.locator(".tp-feedback")).not.toContainText("Pakai tombol");
   const country = page.getByRole("button", {
-    name: "Tebak negara",
+    name: "Dunia",
     exact: true,
   });
   await country.focus();
   await page.keyboard.press("Enter");
   await expect(country).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("svg[data-plate-model]")).toBeVisible();
-  await expect(page.locator(".tp-stats")).toContainText("Benar0/10");
+  await expect(page.locator(".tp-score")).toContainText("0 benar");
   const thumb = page
     .getByRole("group", { name: "Mode permainan" })
     .locator(":scope > span");
@@ -249,7 +270,183 @@ test("keyboard mode switch resets the game and skips thumb animation", async ({
   await expect(page).toHaveURL(/mode=negara/);
 });
 
-test("pressed plate has fixed geometry, static reduced motion, lookup reuse and a copyable craft entry", async ({ page, context }) => {
+test("one control row, one primary action and the first plate above the fold", async ({
+  page,
+}) => {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 800 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/tebak-plat?seed=layout-audit");
+    await page.locator(".tp-app[data-ready=true]").waitFor();
+    await expect(page.locator("main .tp-primary")).toHaveCount(1);
+    await expect(page.locator(".tp-game-toolbar")).toHaveCount(1);
+    await expect(
+      page.locator(".tp-tabs,.tp-stage-label,.tp-mode-label,.tp-stats"),
+    ).toHaveCount(0);
+    const row = await page
+      .locator(".tp-game-toolbar > *")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const rect = node.getBoundingClientRect();
+          return { top: rect.top, bottom: rect.bottom };
+        }),
+      );
+    expect(Math.max(...row.map((r) => r.top))).toBeLessThan(
+      Math.min(...row.map((r) => r.bottom)),
+    );
+    const plate = await page.getByRole("img", { name: /Plat:/ }).boundingBox();
+    expect(plate).not.toBeNull();
+    expect(plate!.y).toBeGreaterThan(0);
+    expect(plate!.y + plate!.height).toBeLessThan(viewport.height);
+    const next = await page.locator(".tp-next").boundingBox();
+    expect(next!.y + next!.height).toBeLessThanOrEqual(viewport.height);
+    const optionStyle = await page
+      .locator(".tp-options button")
+      .first()
+      .evaluate((node) => ({
+        size: parseFloat(getComputedStyle(node).fontSize),
+        height: node.getBoundingClientRect().height,
+      }));
+    expect(optionStyle.size).toBeGreaterThanOrEqual(17);
+    expect(optionStyle.height).toBeGreaterThanOrEqual(44);
+    await page.getByRole("button", { name: "Cek plat", exact: true }).click();
+    await expect(page.locator("main .tp-primary")).toHaveCount(1);
+    await expect(page.getByLabel("Nomor plat")).toBeVisible();
+  }
+});
+
+test("answer tags and changing rounds keep the layout stable", async ({
+  page,
+}) => {
+  await page.goto("/tebak-plat?seed=long-region-audit");
+  await page.locator(".tp-app[data-ready=true]").waitFor();
+  const bounds = () =>
+    page
+      .locator(".tp-stage,.tp-question,.tp-options,.tp-next")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const r = node.getBoundingClientRect();
+          return [r.y, r.width, r.height];
+        }),
+      );
+  const baseline = await bounds();
+  for (let i = 0; i < 10; i++) {
+    await page.locator(".tp-options button").first().click();
+    expect(await bounds()).toEqual(baseline);
+    const tags = await page
+      .locator(".tp-option-result")
+      .evaluateAll((nodes) =>
+        nodes
+          .filter((node) => node.textContent?.trim())
+          .map((node) => parseFloat(getComputedStyle(node).fontSize)),
+      );
+    expect(tags.every((size) => size >= 15)).toBe(true);
+    await page
+      .getByRole("button", {
+        name: i === 9 ? "Lihat hasil" : "Lanjut",
+        exact: true,
+      })
+      .click();
+    if (i < 9) expect(await bounds()).toEqual(baseline);
+  }
+  await expect(page.locator("main .tp-primary")).toHaveCount(1);
+  await expect(
+    page.getByRole("button", { name: "Bagikan", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".tp-share-fallback")).toHaveCount(0);
+});
+
+test("About sheet traps focus, suppresses game shortcuts and restores its trigger", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tebak-plat?seed=sheet-audit");
+  const trigger = page.getByRole("button", {
+    name: "Tentang & sumber data",
+    exact: true,
+  });
+  await trigger.click();
+  const sheet = page.getByRole("dialog", { name: "Tentang & sumber data" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Tutup" })).toBeFocused();
+  await page.keyboard.press("1");
+  await expect(
+    page.getByRole("button", { name: "Lanjut", exact: true }),
+  ).toBeDisabled();
+  await page.keyboard.press("Shift+Tab");
+  await expect(sheet.getByRole("link").last()).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(sheet.getByRole("button", { name: "Tutup" })).toBeFocused();
+  const audit = await new AxeBuilder({ page }).include(".tp-sheet").analyze();
+  expect(audit.violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(sheet).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+});
+
+test("share falls back to clipboard after native failure and reveals manual text only after both fail", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async () => {
+        throw new Error("Share unavailable");
+      },
+    });
+  });
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/tebak-plat?d=2026-10-13");
+  await page.locator(".tp-app[data-ready=true]").waitFor();
+  for (let i = 0; i < 10; i++) {
+    await page.keyboard.press("1");
+    await expect(
+      page.getByRole("button", {
+        name: i === 9 ? "Lihat hasil" : "Lanjut",
+        exact: true,
+      }),
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+  }
+  await page.getByRole("button", { name: "Bagikan", exact: true }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+    "r=",
+  );
+  await expect(page.locator(".tp-share-fallback")).toHaveCount(0);
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async () => {
+          throw new Error("Clipboard unavailable");
+        },
+      },
+    }),
+  );
+  await page.getByRole("button", { name: "Tersalin", exact: true }).click();
+  await expect(page.locator(".tp-share-fallback")).toBeVisible();
+  await expect(page.locator(".tp-share-fallback a")).toHaveAttribute(
+    "href",
+    /r=/,
+  );
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async () => {
+        throw new DOMException("Cancelled", "AbortError");
+      },
+    }),
+  );
+  await page.locator(".tp-result-actions .tp-primary").click();
+  await expect(page.locator(".tp-share-fallback")).toHaveCount(0);
+});
+
+test("pressed plate has fixed geometry, static reduced motion, lookup reuse and a copyable craft entry", async ({
+  page,
+  context,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/tebak-plat?cek=B1459ZOD");
   const plate = page.locator(".tp-lookup-plate svg");
@@ -259,14 +456,25 @@ test("pressed plate has fixed geometry, static reduced motion, lookup reuse and 
   expect(box.width / box.height).toBeCloseTo(430 / 135, 2);
   await plate.hover();
   await page.mouse.move(box.x + box.width - 5, box.y + 5);
-  const still = await plate.evaluate((element) => getComputedStyle(element).transform);
+  const still = await plate.evaluate(
+    (element) => getComputedStyle(element).transform,
+  );
   expect(still === "none" || still === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
   await page.getByRole("button", { name: "Ganti tema" }).click();
-  expect((await new AxeBuilder({ page }).include(".tp-lookup").analyze()).violations).toEqual([]);
+  expect(
+    (await new AxeBuilder({ page }).include(".tp-lookup").analyze()).violations,
+  ).toEqual([]);
   await page.goto("/craft");
-  const entry = page.locator("article").filter({ has: page.getByRole("heading", { name: "Pressed aluminium plate" }) });
+  const entry = page
+    .locator("article")
+    .filter({
+      has: page.getByRole("heading", { name: "Pressed aluminium plate" }),
+    });
   await entry.getByLabel("Plate model").selectOption("legacy");
-  await expect(entry.locator("svg[data-plate-model]")).toHaveAttribute("data-plate-model", "legacy");
+  await expect(entry.locator("svg[data-plate-model]")).toHaveAttribute(
+    "data-plate-model",
+    "legacy",
+  );
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await entry.getByRole("button", { name: "Copy code", exact: true }).click();
   const code = await page.evaluate(() => navigator.clipboard.readText());
@@ -283,78 +491,179 @@ test("revealed answer text passes AA in both themes", async ({ page }) => {
     if (dark) await page.getByRole("button", { name: "Ganti tema" }).click();
     await page.locator(".tp-options button").first().click();
     await expect(page.locator(".tp-answer-paper")).toBeVisible();
-    const audit = await new AxeBuilder({ page }).include(".tp-answer-paper").withRules(["color-contrast"]).analyze();
+    const audit = await new AxeBuilder({ page })
+      .include(".tp-answer-paper")
+      .withRules(["color-contrast"])
+      .analyze();
     expect(audit.violations).toEqual([]);
   }
 });
 
-test("plate geometry stays concentric at three widths and two pixel densities", async ({ browser }) => {
-  for (const width of [320, 768, 1280]) for (const deviceScaleFactor of [1, 2]) {
-    const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor, reducedMotion: "reduce" });
-    const page = await context.newPage();
-    await page.goto("/craft/plate-geometry?debug=1");
-    await page.evaluate(() => document.fonts.ready);
-    const measurements = await page.locator("[data-geometry-example] svg").evaluateAll((elements) => elements.map((element) => {
-      const svg = element as SVGSVGElement;
-      const { width, height } = svg.viewBox.baseVal;
-      const rim = svg.querySelector<SVGRectElement>("[data-plate-rim]")!;
-      const stroke = Number(rim.getAttribute("stroke-width"));
-      const registration = svg.querySelector<SVGTextElement>('[data-plate-row="registration"]')!;
-      const validity = svg.querySelector<SVGTextElement>('[data-plate-row="validity"]');
-      const bands = [...svg.querySelectorAll<SVGRectElement>("[data-plate-band]")];
-      const rivets = [...svg.querySelectorAll<SVGCircleElement>("[data-plate-rivet]")];
-      const inset = rim.x.baseVal.value - stroke / 2;
-      const faceTop = rim.y.baseVal.value + stroke / 2;
-      const faceBottom = rim.y.baseVal.value + rim.height.baseVal.value - stroke / 2;
-      const backing = svg.querySelector<SVGRectElement>("[data-plate-backdrop]")!;
-      const box = svg.getBoundingClientRect();
-      return {
-        width, height,
-        insets: [inset, rim.y.baseVal.value - stroke / 2, width - rim.x.baseVal.value - rim.width.baseVal.value - stroke / 2, height - rim.y.baseVal.value - rim.height.baseVal.value - stroke / 2],
-        bandClear: bands.every((band) => band.y.baseVal.value >= faceTop && band.y.baseVal.value + band.height.baseVal.value <= faceBottom && band.x.baseVal.value >= rim.x.baseVal.value + stroke / 2 && band.x.baseVal.value + band.width.baseVal.value <= rim.x.baseVal.value + rim.width.baseVal.value - stroke / 2),
-        rivetClear: rivets.every((rivet) => rivet.cy.baseVal.value - rivet.r.baseVal.value > faceTop),
-        rivetSymmetry: rivets.length === 0 || Math.abs(rivets[0].cx.baseVal.value + rivets[1].cx.baseVal.value - width) < 0.01,
-        anchor: registration.getAttribute("text-anchor"), baseline: registration.getAttribute("dominant-baseline"),
-        centre: registration.x.baseVal.getItem(0).value,
-        expectedCentre: (6 + (bands.some((band) => band.dataset.plateBand === "left") ? 45 : 0) + width - 6 - (bands.some((band) => band.dataset.plateBand === "right") ? 45 : 0)) / 2,
-        validityBottomGap: validity ? faceBottom - (validity.y.baseVal.getItem(0).value + 8.5) : null,
-        backingRatio: backing.width.baseVal.value / backing.height.baseVal.value,
-        renderRatio: box.width / box.height,
-        debug: !!svg.querySelector("[data-plate-debug]"),
-        explicitFilters: [...svg.querySelectorAll("filter")].every((filter) => filter.getAttribute("filterUnits") === "userSpaceOnUse" && Number(filter.getAttribute("width")) === width && Number(filter.getAttribute("height")) === height),
-      };
-    }));
-    expect(measurements.map(({ width, height }) => [width, height])).toEqual([[430, 135], [520, 110], [305, 152]]);
-    for (const geometry of measurements) {
-      expect(geometry.insets).toEqual([4, 4, 4, 4]);
-      expect(geometry.bandClear).toBe(true);
-      expect(geometry.rivetClear && geometry.rivetSymmetry).toBe(true);
-      expect(geometry.anchor).toBe("middle");
-      expect(geometry.baseline).toBe("central");
-      expect(geometry.centre).toBe(geometry.expectedCentre);
-      if (geometry.validityBottomGap !== null) expect(geometry.validityBottomGap).toBeGreaterThan(6);
-      expect(geometry.backingRatio).toBeCloseTo(geometry.width / geometry.height, 5);
-      expect(geometry.renderRatio).toBeCloseTo(geometry.width / geometry.height, 2);
-      expect(geometry.debug && geometry.explicitFilters).toBe(true);
+test("plate geometry stays concentric at three widths and two pixel densities", async ({
+  browser,
+}) => {
+  for (const width of [320, 768, 1280])
+    for (const deviceScaleFactor of [1, 2]) {
+      const context = await browser.newContext({
+        viewport: { width, height: 900 },
+        deviceScaleFactor,
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      await page.goto("/craft/plate-geometry?debug=1");
+      await page.evaluate(() => document.fonts.ready);
+      const measurements = await page
+        .locator("[data-geometry-example] svg")
+        .evaluateAll((elements) =>
+          elements.map((element) => {
+            const svg = element as SVGSVGElement;
+            const { width, height } = svg.viewBox.baseVal;
+            const rim = svg.querySelector<SVGRectElement>("[data-plate-rim]")!;
+            const stroke = Number(rim.getAttribute("stroke-width"));
+            const registration = svg.querySelector<SVGTextElement>(
+              '[data-plate-row="registration"]',
+            )!;
+            const validity = svg.querySelector<SVGTextElement>(
+              '[data-plate-row="validity"]',
+            );
+            const bands = [
+              ...svg.querySelectorAll<SVGRectElement>("[data-plate-band]"),
+            ];
+            const rivets = [
+              ...svg.querySelectorAll<SVGCircleElement>("[data-plate-rivet]"),
+            ];
+            const inset = rim.x.baseVal.value - stroke / 2;
+            const faceTop = rim.y.baseVal.value + stroke / 2;
+            const faceBottom =
+              rim.y.baseVal.value + rim.height.baseVal.value - stroke / 2;
+            const backing = svg.querySelector<SVGRectElement>(
+              "[data-plate-backdrop]",
+            )!;
+            const box = svg.getBoundingClientRect();
+            return {
+              width,
+              height,
+              insets: [
+                inset,
+                rim.y.baseVal.value - stroke / 2,
+                width -
+                  rim.x.baseVal.value -
+                  rim.width.baseVal.value -
+                  stroke / 2,
+                height -
+                  rim.y.baseVal.value -
+                  rim.height.baseVal.value -
+                  stroke / 2,
+              ],
+              bandClear: bands.every(
+                (band) =>
+                  band.y.baseVal.value >= faceTop &&
+                  band.y.baseVal.value + band.height.baseVal.value <=
+                    faceBottom &&
+                  band.x.baseVal.value >= rim.x.baseVal.value + stroke / 2 &&
+                  band.x.baseVal.value + band.width.baseVal.value <=
+                    rim.x.baseVal.value + rim.width.baseVal.value - stroke / 2,
+              ),
+              rivetClear: rivets.every(
+                (rivet) =>
+                  rivet.cy.baseVal.value - rivet.r.baseVal.value > faceTop,
+              ),
+              rivetSymmetry:
+                rivets.length === 0 ||
+                Math.abs(
+                  rivets[0].cx.baseVal.value +
+                    rivets[1].cx.baseVal.value -
+                    width,
+                ) < 0.01,
+              anchor: registration.getAttribute("text-anchor"),
+              baseline: registration.getAttribute("dominant-baseline"),
+              centre: registration.x.baseVal.getItem(0).value,
+              expectedCentre:
+                (6 +
+                  (bands.some((band) => band.dataset.plateBand === "left")
+                    ? 45
+                    : 0) +
+                  width -
+                  6 -
+                  (bands.some((band) => band.dataset.plateBand === "right")
+                    ? 45
+                    : 0)) /
+                2,
+              validityBottomGap: validity
+                ? faceBottom - (validity.y.baseVal.getItem(0).value + 8.5)
+                : null,
+              backingRatio:
+                backing.width.baseVal.value / backing.height.baseVal.value,
+              renderRatio: box.width / box.height,
+              debug: !!svg.querySelector("[data-plate-debug]"),
+              explicitFilters: [...svg.querySelectorAll("filter")].every(
+                (filter) =>
+                  filter.getAttribute("filterUnits") === "userSpaceOnUse" &&
+                  Number(filter.getAttribute("width")) === width &&
+                  Number(filter.getAttribute("height")) === height,
+              ),
+            };
+          }),
+        );
+      expect(measurements.map(({ width, height }) => [width, height])).toEqual([
+        [430, 135],
+        [520, 110],
+        [305, 152],
+      ]);
+      for (const geometry of measurements) {
+        expect(geometry.insets).toEqual([4, 4, 4, 4]);
+        expect(geometry.bandClear).toBe(true);
+        expect(geometry.rivetClear && geometry.rivetSymmetry).toBe(true);
+        expect(geometry.anchor).toBe("middle");
+        expect(geometry.baseline).toBe("central");
+        expect(geometry.centre).toBe(geometry.expectedCentre);
+        if (geometry.validityBottomGap !== null)
+          expect(geometry.validityBottomGap).toBeGreaterThan(6);
+        expect(geometry.backingRatio).toBeCloseTo(
+          geometry.width / geometry.height,
+          5,
+        );
+        expect(geometry.renderRatio).toBeCloseTo(
+          geometry.width / geometry.height,
+          2,
+        );
+        expect(geometry.debug && geometry.explicitFilters).toBe(true);
+      }
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await context.close();
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await context.close();
-  }
 });
 
-test("active backdrop morphs with the plate and reduced motion switches instantly", async ({ page }) => {
+test("active backdrop morphs with the plate and reduced motion switches instantly", async ({
+  page,
+}) => {
   await page.goto("/craft/plate-geometry?debug=1");
-  const frame = page.locator('[data-geometry-transition] [data-plate-frame]');
+  const frame = page.locator("[data-geometry-transition] [data-plate-frame]");
   const before = (await frame.boundingBox())!;
   await page.getByRole("button", { name: "EU", exact: true }).click();
   await expect(frame).toHaveAttribute("data-plate-frame", "520 110");
   const during = (await frame.boundingBox())!;
-  expect(during.height).toBeGreaterThan(before.width * 110 / 520);
-  await expect.poll(async () => (await frame.boundingBox())!.height).toBeCloseTo(before.width * 110 / 520, 0);
+  expect(during.height).toBeGreaterThan((before.width * 110) / 520);
+  await expect
+    .poll(async () => (await frame.boundingBox())!.height)
+    .toBeCloseTo((before.width * 110) / 520, 0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("button", { name: "US", exact: true }).click();
   await expect(frame).toHaveAttribute("data-plate-frame", "305 152");
-  expect((await frame.boundingBox())!.height).toBeCloseTo(before.width * 152 / 305, 0);
-  await expect(frame.locator('[data-plate-backdrop]')).toHaveAttribute("width", "305");
-  await expect(frame.locator('[data-plate-backdrop]')).toHaveAttribute("height", "152");
+  expect((await frame.boundingBox())!.height).toBeCloseTo(
+    (before.width * 152) / 305,
+    0,
+  );
+  await expect(frame.locator("[data-plate-backdrop]")).toHaveAttribute(
+    "width",
+    "305",
+  );
+  await expect(frame.locator("[data-plate-backdrop]")).toHaveAttribute(
+    "height",
+    "152",
+  );
 });
