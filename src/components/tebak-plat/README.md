@@ -37,7 +37,7 @@ Today uses `Asia/Jakarta`. Invalid daily dates fall back to free play. Changing 
 
 ## Design and motion
 
-Inter UI is locally bundled with optional font display for a stable first paint on slow connections; DotGothic16 in receipt modules. The game uses Google Fonts’ 10 KB Latin WOFF2 subset, locally bundled with its OFL licence. This avoids the 145 font-face rules emitted by the complete Japanese Google Fonts stylesheet. The supplied brand and neutral ramps are literal copies of the portfolio tokens; dark mode remaps semantic roles. Pill controls, 44 px targets, stage radius 20 px, card radius 16 px, blue focus ring 2 px with 3 px offset, thermal paper and zigzag receipt edge.
+Inter UI is locally bundled with optional font display for a stable first paint on slow connections; DotGothic16 in receipt modules. The receipts use Google Fonts’ 10 KB Latin WOFF2 subset, locally bundled with its OFL licence. This avoids the 145 font-face rules emitted by the complete Japanese Google Fonts stylesheet. The supplied brand and neutral ramps are literal copies of the portfolio tokens; dark mode remaps semantic roles. Pill controls, 44 px targets, stage radius 20 px, card radius 16 px, blue focus ring 2 px with 3 px offset, thermal paper and zigzag receipt edge.
 
 Derived tokens: `--tp-stage` = ink 4% + background; `--tp-track` = ink 6% + background; `--tp-accent-surface` = brand 8% + background. There are no new success/error colours. Icons and words identify results; copied share text uses the requested green/red emoji grid.
 
@@ -60,3 +60,10 @@ See the root `SOURCES.md` for every primary reference, cross-check, access date,
 ## Verification
 
 The prior local verification passed 83 unit/data tests and 8 production browser tests. The mobile Lighthouse audit scored accessibility 100 and performance 86; the 95 performance goal remains open. These are prior measurements, not a new audit of this repository.
+
+
+## Pressed plate component
+
+`Plate` is a single responsive SVG. Props: `text`, optional verified `world`, `model="private" | "legacy"`, illustrative `validity="MM · YY"`, and `tilt` (default true). Native SVG attributes and refs pass through. The Indonesian blank is 430 × 135, with the main cap height at 55% of its height. D-DIN paths are bundled with their licence; the metal uses a static height-map lighting filter and a faint brush texture. Pointer rotation and sheen use motion values and the existing 400 ms / zero-bounce spring. Tilt is mouse-only and disabled for reduced motion.
+
+Lookup reuses Plate above the registration area. The sixth `/craft` entry previews current and old Indonesian models and sourced international designs. Copy includes labelled source files, their data dependencies, unchanged glyph outlines and the font licence. Country distractors share face/letter colours where possible; Polish temporary, Romanian provisional and Bulgarian repeater designs provide red-lettered alternatives to Belgium. Original v1 answer data and daily plate sequences are unchanged.

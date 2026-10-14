@@ -7,12 +7,14 @@ import { ModeSwitch } from "./mode-switch";
 import { ResultReceipt } from "./result-receipt";
 import { Plate } from "../plate";
 import { receiptFont } from "../font";
+import { plateExamples } from "../plate-examples";
 export function CraftDemo({ kind, source }: { kind: string; source: string }) {
   const [step, setStep] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [mode, setMode] = useState<"daerah" | "negara">("daerah");
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
+  const [plateExample, setPlateExample] = useState("private");
   async function copy() {
     try {
       await navigator.clipboard.writeText(source);
@@ -25,6 +27,15 @@ export function CraftDemo({ kind, source }: { kind: string; source: string }) {
   return (
     <div className="tp-craft-demo">
       <div className="tp-craft-stage">
+        {kind === "plate" && (
+          <div style={{ width: "100%", maxWidth: 430 }}>
+            <Plate
+              text={plateExample === "FR" ? "HA-459-ZD" : plateExample === "GB" ? "AB24 ZOD" : plateExample === "PL" ? "W1 2345" : plateExample === "RO" ? "B 012345" : plateExample === "BG" ? "CA 11234 AB" : "B 1459 ZOD"}
+              model={plateExample === "legacy" ? "legacy" : "private"}
+              world={plateExamples.find((entry) => entry.id === plateExample)}
+            />
+          </div>
+        )}
         {kind === "deal" && (
           <div style={{ width: "100%", maxWidth: 340, height: 122 }}>
             <PlateDeal dealKey={String(step)}>
@@ -90,7 +101,21 @@ export function CraftDemo({ kind, source }: { kind: string; source: string }) {
         )}
       </div>
       <div className="tp-craft-controls">
-        {kind !== "mode" && (
+        {kind === "plate" && (
+          <label className="tp-plate-demo-select">
+            Plate model
+            <select value={plateExample} onChange={(event) => setPlateExample(event.target.value)}>
+              <option value="private">Indonesia · current white</option>
+              <option value="legacy">Indonesia · old black</option>
+              <option value="FR">France · SIV</option>
+              <option value="GB">Great Britain · rear</option>
+              <option value="PL">Poland · temporary</option>
+              <option value="RO">Romania · provisional</option>
+              <option value="BG">Bulgaria · repeater</option>
+            </select>
+          </label>
+        )}
+        {kind !== "mode" && kind !== "plate" && (
           <button
             className="tp-outline"
             onClick={() =>

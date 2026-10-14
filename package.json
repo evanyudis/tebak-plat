@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:tebak-plat": "vitest run tests/tebak-plat/game.test.ts",
+    "test:tebak-plat": "vitest run tests/tebak-plat/game.test.ts tests/tebak-plat/plate.test.ts",
     "test:tebak-plat:e2e": "playwright test --config=tests/tebak-plat/playwright.config.ts"
   },
   "dependencies": {
