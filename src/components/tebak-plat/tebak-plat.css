@@ -261,7 +261,7 @@ body:has(.tp-screen) {
   color: var(--home-muted);
 }
 .tp-header-action {
-  margin-inline-end: -8px;
+  margin-inline-end: 0;
 }
 .tp-bottom-bar {
   padding-top: 8px;
@@ -304,9 +304,22 @@ html.dark .tp-dark-icon {
   flex-shrink: 0;
   padding-inline: 10px;
 }
+.tp-app .tp-compact-control {
+  min-height: 44px;
+  padding: 10px 16px;
+  font-size: var(--tp-secondary) !important;
+}
 .tp-daily[aria-pressed="true"] {
-  text-decoration: underline;
-  text-underline-offset: 5px;
+  background: var(--home-ink);
+  color: var(--home-bg) !important;
+}
+.tp-daily:disabled {
+  background: var(--tp-track);
+  color: var(--home-muted) !important;
+  opacity: 0.6;
+}
+.tp-daily:disabled:active {
+  transform: none;
 }
 .tp-game-status {
   display: flex;
@@ -733,9 +746,7 @@ html.dark .tp-dark-icon {
   text-align: start;
 }
 .tp-lookup-back {
-  padding-inline: 0;
   margin-bottom: 16px;
-  color: var(--home-muted) !important;
 }
 .tp-lookup-heading {
   margin-bottom: 24px;
@@ -937,6 +948,9 @@ html:has(.tp-sheet[open]) {
     background: var(--tp-track);
   }
   .tp-primary:not(:disabled):hover {
+    background: var(--tp-primary-hover);
+  }
+  .tp-daily[aria-pressed="true"]:not(:disabled):hover {
     background: var(--tp-primary-hover);
   }
   .tp-secondary:not(:disabled):hover {

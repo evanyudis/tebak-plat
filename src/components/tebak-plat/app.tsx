@@ -23,6 +23,7 @@ import { useTheme } from "@/components/theme-provider";
 import { worldPlates } from "./data/world-plates";
 import { idPlates } from "./data/id-plates";
 import { Plate } from "./plate";
+import { completeDaily, useDailyCompletion } from "./daily-completion";
 import { PlateFrame } from "./plate-frame";
 import { matchCountryOptions } from "./plate-choices";
 import { plateExamples } from "./plate-examples";
@@ -122,7 +123,7 @@ export function TebakPlatApp({ initialConfig }: { initialConfig: Config }) {
     >
       <div className="tp-measure tp-screen">
         <Game
-          key={`${config.seed}:${config.lookup}:${config.navigation ?? 0}`}
+          key={`${config.seed}:${config.day ?? ""}:${config.lookup}:${config.navigation ?? 0}`}
           initial={config}
           ready={ready}
           onConfig={setConfig}
@@ -175,6 +176,7 @@ function Game({
   const resultRef = useRef<HTMLHeadingElement>(null);
   const lookupHeading = useRef<HTMLHeadingElement>(null);
   const { applyColorMode } = useTheme();
+  const dailyCompleted = useDailyCompletion(initial.mode);
   const done = index === rounds.length;
   const round = rounds[Math.min(index, rounds.length - 1)];
   const answer = round.options.find((p) => p.id === round.answer)!;
@@ -239,6 +241,8 @@ function Game({
       setSelected(id);
       setAnswered({ index, choice: id });
       setResults(next);
+      if (initial.day && next.length === rounds.length)
+        completeDaily(initial.mode, initial.day);
       const newBest = Math.max(best, stats(next).best);
       setBest(newBest);
       try {
@@ -249,7 +253,10 @@ function Game({
       if (correct && !keyboard && !reduced()) navigator.vibrate?.(8);
       if (keyboard) requestAnimationFrame(() => nextRef.current?.focus());
     },
-    [best, done, index, initial.mode, results, round.answer, selected],
+    [
+      best, done, index, initial.mode, initial.day, rounds.length,
+      results, round.answer, selected,
+    ],
   );
   const advance = useCallback(
     (keyboard = false) => {
@@ -316,9 +323,10 @@ function Game({
     onConfig({ ...initial, mode, lookup: "", friend: null });
   }
   function fresh(daily = false) {
+    if (daily && dailyCompleted) return;
     const day = daily ? jakartaDay() : undefined;
     const seed = day ?? randomSeed();
-    if (seed === initial.seed) {
+    if (seed === initial.seed && day === initial.day) {
       setResults([]);
       setSelected(null);
       setIndex(0);
@@ -408,7 +416,7 @@ function Game({
         </div>
         {tab === "game" && (
           <button
-            className="tp-text-button tp-header-action"
+            className="tp-secondary tp-compact-control tp-header-action"
             onClick={(event) => updateTab("lookup", event.detail === 0)}
           >
             Cek plat
@@ -430,13 +438,22 @@ function Game({
                   instant={instant}
                 />
                 <button
-                  className="tp-text-button tp-daily"
+                  className="tp-secondary tp-compact-control tp-daily"
                   aria-pressed={!!initial.day}
-                  onClick={() => fresh(!initial.day)}
+                  disabled={!ready || dailyCompleted}
+                  onClick={(event) => {
+                    fresh(!initial.day);
+                    if (event.detail === 0)
+                      requestAnimationFrame(() =>
+                        document.querySelector<HTMLButtonElement>(".tp-daily")?.focus(),
+                      );
+                  }}
                   title={
-                    initial.day
-                      ? "Beralih ke main bebas"
-                      : "Main tantangan hari ini"
+                    dailyCompleted
+                      ? "Tantangan harian sudah selesai. Coba lagi besok."
+                      : initial.day
+                        ? "Beralih ke main bebas"
+                        : "Main tantangan hari ini"
                   }
                 >
                   Harian
@@ -651,7 +668,7 @@ function Game({
         ) : (
           <section className="tp-lookup" aria-label="Cek plat">
             <button
-              className="tp-text-button tp-lookup-back"
+              className="tp-secondary tp-compact-control tp-lookup-back"
               onClick={(event) => updateTab("game", event.detail === 0)}
             >
               <ArrowLeft size={16} aria-hidden />
@@ -746,7 +763,7 @@ function Game({
               >
                 <button
                   className="tp-primary"
-                  onClick={() => fresh(!!initial.day)}
+                  onClick={() => fresh()}
                 >
                   <RotateCcw size={18} aria-hidden />
                   Main lagi
