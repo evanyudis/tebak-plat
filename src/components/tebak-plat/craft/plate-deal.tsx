@@ -42,7 +42,7 @@ export function PlateDeal({
           controls.stop();
           controls.set({ opacity: 1, y: 0, rotate: 0 });
         }}
-        style={{ position: "relative", width: "100%" }}
+        style={{ position: "relative", width: "100%", height: "100%" }}
       >
         {children}
       </m.div>

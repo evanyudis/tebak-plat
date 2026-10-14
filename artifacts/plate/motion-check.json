@@ -1,0 +1,7 @@
+{
+  "frames": 179,
+  "medianMs": 16.699999999999818,
+  "p95Ms": 16.799999999999727,
+  "over25ms": 0,
+  "transform": "perspective(800px) rotateX(-3.17937deg) rotateY(1.68867deg)"
+}

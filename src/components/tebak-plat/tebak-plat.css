@@ -130,7 +130,7 @@ html[data-theme="dark"] .tp-app {
   color: inherit;
   text-decoration: none;
 }
-.tp-app svg:not(.tp-world-plate) {
+.tp-app svg.lucide {
   flex-shrink: 0;
   stroke-width: 2;
 }
@@ -267,77 +267,16 @@ html.dark .tp-dark-icon {
 .tp-deck {
   position: relative;
   width: min(100%, 390px);
+  max-width: 390px;
 }
 .tp-plate-size {
-  height: 130px;
-  width: 100%;
-}
-.tp-plate {
-  width: 100%;
   height: 100%;
-  border-radius: 12px;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-}
-.tp-id-plate {
-  background: #141414;
-  border: 6px solid #2a2a2a;
-  color: rgb(255 255 255 / 0.82);
-  box-shadow:
-    0 20px 36px -18px rgb(0 0 0 / 0.55),
-    inset 0 1px 0 rgb(255 255 255 / 0.16);
-}
-.tp-id-plate::after {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: 4px;
-  pointer-events: none;
-}
-.tp-plate-letters {
-  display: flex;
-  justify-content: center;
-  white-space: nowrap;
-  font-size: clamp(22px, 5.2vw, 37px);
-  letter-spacing: 1px;
-  font-variant-numeric: tabular-nums;
-  font-variant-ligatures: none;
-  font-kerning: none;
-  text-shadow:
-    0 -1px 0 rgb(255 255 255 / 0.16),
-    0 2px 2px rgb(0 0 0 / 0.55);
-}
-.tp-plate-letters span {
-  animation: tp-emboss 150ms var(--home-ease) both;
-}
-.tp-expiry {
-  font-size: 14px;
-  letter-spacing: 2px;
-}
-.tp-screw {
-  position: absolute;
-  top: 10px;
-  width: 5px;
-  height: 5px;
-  background: #2a2a2a;
-  border-radius: 50%;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
-}
-.tp-screw-left {
-  left: 14px;
-}
-.tp-screw-right {
-  right: 14px;
-}
-.tp-world-plate {
   width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.16));
+}
+.tp-lookup-plate {
+  width: 100%;
+  max-width: 430px;
+  margin-block: 16px 24px;
 }
 .tp-answer-paper {
   background: var(--tp-paper);
@@ -831,9 +770,6 @@ html:has(.tp-sheet[open]) {
     min-height: 144px;
     padding: 8px;
   }
-  .tp-plate-size {
-    height: 126px;
-  }
   .tp-question {
     padding: 12px 0;
   }
@@ -866,9 +802,6 @@ html:has(.tp-sheet[open]) {
   .tp-stage {
     min-height: 144px;
     padding: 8px;
-  }
-  .tp-plate-size {
-    height: 126px;
   }
   .tp-question {
     padding: 12px 0;

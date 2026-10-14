@@ -10,7 +10,7 @@ import "./craft.css";
 export const metadata = {
   title: "Craft — Evan Yudistira",
   description:
-    "Five little interactions from Tebak Plat. Try them, then take the code.",
+    "Six components from Tebak Plat. Try them, then take the code.",
   robots: { index: false },
 };
 export default async function CraftPage() {
@@ -27,7 +27,11 @@ export default async function CraftPage() {
         const { data, content } = matter(
           fs.readFileSync(path.join(directory, file), "utf8"),
         );
-        const source = fs.readFileSync(
+        const source = data.kind === "plate"
+          ? `/* Self-hosted font assets required: src/fonts/tebak-plat/{D-DINCondensed-Bold,D-DINCondensed,D-DIN}.woff2.\nSource: https://github.com/amcchord/datto-d-din (SIL OFL 1.1). Preserve the localFont paths when copying.\nD-DIN licence\n${fs.readFileSync(path.join(root, "src/fonts/tebak-plat/D-DIN-COPYING.txt"), "utf8")}\n*/\n` + ["plate.tsx", "plate-geometry.ts", "plate-frame.tsx", "plate-designs.ts", "plate-typography.ts", "plate-glyphs.ts", "plate-examples.ts", "data/types.ts", "data/world-plates.ts"].map((filename) =>
+              `// File: ${filename}\n${fs.readFileSync(path.join(root, "src/components/tebak-plat", filename), "utf8")}`,
+            ).join("\n\n")
+          : fs.readFileSync(
           path.join(
             root,
             "src/components/tebak-plat/craft",
@@ -54,7 +58,7 @@ export default async function CraftPage() {
           <p className="tp-eyebrow">Evan Yudistira · 2026</p>
           <h1>A little bit of craft.</h1>
           <p>
-            Five interactions from a game about number plates.
+            Six components from a game about number plates.
             <br />
             Built to feel good. Made to be taken apart.
           </p>
@@ -65,7 +69,7 @@ export default async function CraftPage() {
               <div className="tp-craft-title">
                 <span>{String(i + 1).padStart(2, "0")}</span>
                 <h2>{entry.title}</h2>
-                <time dateTime={entry.date}>13 Oct 2026</time>
+                <time dateTime={entry.date}>{entry.date === "2026-10-14" ? "14 Oct 2026" : "13 Oct 2026"}</time>
               </div>
               <div className="tp-craft-story">{entry.body}</div>
               <CraftDemo kind={entry.kind} source={entry.source} />
@@ -74,8 +78,8 @@ export default async function CraftPage() {
         </div>
         <p className="tp-craft-install">
           Copy a component into a Next.js app with React and <code>motion</code>{" "}
-          installed. It has no game state or local imports. Fonts inherit from
-          your app; the demos use DotGothic16.
+          installed. The first five have no local imports. Plate copies a bundle
+          with labelled files, layout data, glyph outlines, and the D-DIN licence.
         </p>
       </main>
     </div>

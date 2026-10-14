@@ -1,7 +1,7 @@
 # Tebak Plat redesign audit
 
 Based on `main` at `236e0a8f2a1ce6470ac7f0c96c74e9298cf7b658`.
-Branch: `feat/unslop-redesign`. PR #2's branch and plate internals are excluded.
+Branch: `feat/unslop-redesign`. PR #2's branch is untouched. The merged plate work from PRs #2 and #3 is preserved from `main` at `3ec2c52`.
 
 The plate leads the game, the thermal receipt leads the result, and the lookup field borrows the plate's type. Everything around those objects uses quiet grouped surfaces. Inter, DotGothic16, Patungan's blue, and the existing cool neutral ramp remain the materials.
 
@@ -50,14 +50,14 @@ Final audit answers:
 - `pnpm lint`: passed.
 - `pnpm exec tsc --noEmit`: passed.
 - `pnpm build`: passed.
-- `pnpm test:tebak-plat`: 83 passed.
-- `TEBAK_TEST_URL=http://localhost:3002 TEBAK_OFFLINE_TEST=1 pnpm test:tebak-plat:e2e`: 12 passed, including offline reload.
+- `pnpm test:tebak-plat`: 89 passed (game and plate geometry).
+- `TEBAK_TEST_URL=http://localhost:3003 TEBAK_OFFLINE_TEST=1 pnpm test:tebak-plat:e2e`: 16 passed, including offline reload and all four plate geometry/backdrop checks.
 - Lighthouse 12.8.2 mobile accessibility: **100**.
 - Axe across all 20 screenshot states: zero violations in light/dark and mobile/desktop.
 - All screenshot states: no horizontal overflow.
 - Browser assertions cover a single primary action, one control row, first plate and Next action within the viewport, stable answer/round layout, keyboard focus, the sheet, sharing failure/cancellation, and preserved URL/OG/offline behavior.
 
-`plate.tsx`, the original plate geometry/lighting CSS block, `game.ts`, data files, the service worker, and OG route are unchanged. Only `.tp-plate-size` and `.tp-deck` sizing/layout changed around the plate. PR #2 needs no API change.
+`plate.tsx`, `plate-frame.tsx`, `plate-geometry.ts`, `game.ts`, data files, the service worker, and OG route match the merged `main`. The UI uses the active `PlateFrame` aspect ratio, keeps the plate backdrop, and preserves the rendered lookup plate and sixth craft entry. Conflicts in app markup, sizing CSS, and browser selectors were resolved without removing either PR's tests.
 
 ## UI review and production prep
 

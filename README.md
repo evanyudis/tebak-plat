@@ -1,6 +1,6 @@
 # Tebak Plat
 
-A small Indonesian plate guessing game: ten rounds, regional and country modes, daily challenges, lookup, shareable receipts, offline play, and five craft demos.
+A small Indonesian plate guessing game: ten rounds, regional and country modes, daily challenges, lookup, shareable receipts, offline play, and six craft demos.
 
 ## Run
 
