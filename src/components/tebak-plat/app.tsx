@@ -19,6 +19,8 @@ import {
   RotateCcw,
   Share2,
   Sun,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
@@ -33,6 +35,7 @@ import { PlateDeal } from "./craft/plate-deal";
 import { StreakCounter } from "./craft/streak-counter";
 import { ModeSwitch } from "./craft/mode-switch";
 import { Sheet } from "./sheet";
+import { sound, useSoundPreferences } from "./sound";
 import { ResultSummary } from "./craft/result-summary";
 import {
   dateLabel,
@@ -79,6 +82,7 @@ function readConfig(fallbackSeed?: string): Config {
 }
 
 export function TebakPlatApp({ initialConfig }: { initialConfig: Config }) {
+  useEffect(() => sound.retain(), []);
   const [config, setConfig] = useState(initialConfig);
   const [ready, setReady] = useState(false);
   const navigationRevision = useRef(0);
@@ -91,8 +95,10 @@ export function TebakPlatApp({ initialConfig }: { initialConfig: Config }) {
     // Signal that global shortcut handlers can run.
     setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-    const pop = () =>
+    const pop = () => {
+      sound.stopAll();
       setConfig({ ...readConfig(), navigation: ++navigationRevision.current });
+    };
     window.addEventListener("popstate", pop);
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
       navigator.serviceWorker
@@ -179,6 +185,7 @@ function Game({
   const lookupHeading = useRef<HTMLHeadingElement>(null);
   const { applyColorMode } = useTheme();
   const dailyCompleted = useDailyCompletion(initial.mode);
+  const soundPreferences = useSoundPreferences();
   const done = index === rounds.length;
   const round = rounds[Math.min(index, rounds.length - 1)];
   const answer = round.options.find((p) => p.id === round.answer)!;
@@ -245,6 +252,9 @@ function Game({
       setResults(next);
       if (initial.day && next.length === rounds.length)
         completeDaily(initial.mode, initial.day);
+      sound.play(
+        correct ? (stats(next).streak % 3 === 0 ? "streak" : "success") : "error",
+      );
       const newBest = Math.max(best, stats(next).best);
       setBest(newBest);
       try {
@@ -268,6 +278,7 @@ function Game({
       setSelected(null);
       setDealing(index < rounds.length - 1);
       setIndex((i) => i + 1);
+      sound.play(index === rounds.length - 1 ? "complete" : "forward");
       if (keyboard)
         requestAnimationFrame(() =>
           index === 9
@@ -317,15 +328,19 @@ function Game({
     return () => window.removeEventListener("keydown", handle);
   }, [advance, choose, done, round.options, selected, sourcesOpen, tab]);
   function changeMode(mode: Mode, keyboard = false) {
+    if (mode === initial.mode) return;
+    sound.stopAll();
     setInstant(keyboard);
     setResults([]);
     setSelected(null);
     setIndex(0);
     lock.current = false;
     onConfig({ ...initial, mode, lookup: "", friend: null });
+    sound.play("select");
   }
   function fresh(daily = false) {
     if (daily && dailyCompleted) return;
+    sound.stopAll();
     const day = daily ? jakartaDay() : undefined;
     const seed = day ?? randomSeed();
     if (seed === initial.seed && day === initial.day) {
@@ -335,9 +350,13 @@ function Game({
       lock.current = false;
       setNotice("Tantangannya sama. Mulai lagi dari awal, ya.");
     } else onConfig({ ...initial, day, seed, lookup: "", friend: null });
+    sound.play("start");
   }
   function updateTab(next: "game" | "lookup", keyboard = false) {
+    if (next === tab) return;
+    sound.stopAll();
     setTab(next);
+    sound.play(next === "lookup" ? "open" : "back");
     const url = new URL(window.location.href);
     if (next === "game") url.searchParams.delete("cek");
     window.history.replaceState(null, "", url);
@@ -352,6 +371,7 @@ function Game({
     event.preventDefault();
     const result = lookupPlate(lookup);
     setLookupResult(result);
+    sound.play(result.ok ? "success" : "error");
     const url = new URL(window.location.href);
     url.searchParams.set(
       "cek",
@@ -371,6 +391,7 @@ function Game({
         );
   async function share() {
     if (shareBusy) return;
+    const outcome = sound.outcome();
     setShareBusy(true);
     setManualShare(false);
     const text = shareText(initial.mode, initial.day ?? "", results);
@@ -378,6 +399,7 @@ function Game({
       if (navigator.share) {
         try {
           await navigator.share({ title: "Tebak Plat", text, url: shareLink });
+          outcome("send");
           return;
         } catch (error) {
           if (error instanceof DOMException && error.name === "AbortError")
@@ -388,9 +410,11 @@ function Game({
         await navigator.clipboard.writeText(`${text}\n${shareLink}`);
         setCopied(true);
         setNotice("Hasil dan link udah disalin.");
+        outcome("copy");
       } catch {
         setManualShare(true);
         setNotice("Gagal nyalin otomatis. Salin manual dari bawah, ya.");
+        outcome("error");
       }
     } finally {
       setShareBusy(false);
@@ -404,16 +428,27 @@ function Game({
           <button
             className="tp-icon-button tp-theme-toggle"
             aria-label="Ganti tema"
-            onClick={() =>
-              applyColorMode(
-                document.documentElement.dataset.theme === "dark"
-                  ? "light"
-                  : "dark",
-              )
-            }
+            onClick={() => {
+              const dark = document.documentElement.dataset.theme !== "dark";
+              applyColorMode(dark ? "dark" : "light");
+              sound.play(dark ? "toggle-on" : "toggle-off");
+            }}
           >
             <Sun className="tp-light-icon" size={18} aria-hidden />
             <Moon className="tp-dark-icon" size={18} aria-hidden />
+          </button>
+          <button
+            className="tp-icon-button tp-sound-toggle"
+            aria-label="Suara permainan"
+            aria-pressed={soundPreferences.enabled}
+            title={soundPreferences.enabled ? "Matikan suara" : "Nyalakan suara"}
+            onClick={() => sound.setEnabled(!soundPreferences.enabled)}
+          >
+            {soundPreferences.enabled ? (
+              <Volume2 size={18} aria-hidden />
+            ) : (
+              <VolumeX size={18} aria-hidden />
+            )}
           </button>
         </div>
         {tab === "game" && (
@@ -783,10 +818,29 @@ function Game({
         )}
         <Sheet
           open={sourcesOpen}
-          onClose={() => setSourcesOpen(false)}
+          onClose={() => {
+            setSourcesOpen(false);
+            sound.play("close");
+          }}
           title="Tentang & sumber data"
         >
           <div className="tp-sources">
+            <div className="tp-sound-settings">
+              <label htmlFor="sound-volume">Volume suara permainan</label>
+              <output htmlFor="sound-volume">
+                {Math.round(soundPreferences.volume * 100)}%
+              </output>
+              <input
+                id="sound-volume"
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={soundPreferences.volume}
+                aria-valuetext={`${Math.round(soundPreferences.volume * 100)} persen`}
+                onChange={(event) => sound.setVolume(Number(event.target.value))}
+              />
+            </div>
             <p>
               {idPlates.length} kode daerah dan {worldPlates.length} negara.
               Sumber dicek 13–14 Oktober 2026. Nomor plat dibuat untuk permainan
@@ -831,7 +885,10 @@ function Game({
           className="tp-text-button"
           aria-haspopup="dialog"
           aria-expanded={sourcesOpen}
-          onClick={() => setSourcesOpen(true)}
+          onClick={() => {
+            setSourcesOpen(true);
+            sound.play("open");
+          }}
         >
           Tentang & sumber data
         </button>

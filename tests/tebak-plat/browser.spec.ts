@@ -38,7 +38,14 @@ test("mobile daily game, keyboard shortcuts, persisted best, share output and da
   await expect(page.getByLabel("Hasil permainan")).toContainText("10/10");
   await expect(page.locator(".tp-summary-dot[data-correct]")).toHaveCount(10);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: undefined,
+    }),
+  );
   await page.getByRole("button", { name: "Bagikan", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Tersalin", exact: true })).toBeVisible();
   const clipboard = await page.evaluate(() => navigator.clipboard.readText());
   expect(clipboard).toContain("10/10 🔥10");
   expect(clipboard).toContain("r=1111111111");
@@ -222,13 +229,12 @@ test("wrong answers reset streak and rapid repeated selection scores once", asyn
       );
       await expect(page.getByLabel("Streak 0", { exact: true })).toBeVisible();
       await expect(page.locator(".tp-answer-text")).toContainText("Jawaban benar");
-      const correct = await page.locator('[data-status="correct"]').evaluate(
-        (node) => getComputedStyle(node).backgroundColor,
-      );
-      const wrong = await page.locator('[data-status="wrong"]').evaluate(
-        (node) => getComputedStyle(node).backgroundColor,
-      );
-      expect(correct).not.toBe(wrong);
+      await expect.poll(async () => {
+        const colors = await page
+          .locator('[data-status="correct"], [data-status="wrong"]')
+          .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
+        return colors.length === 2 && colors[0] !== colors[1];
+      }).toBe(true);
       await expect(page.locator('[data-status="quiet"]').first()).toHaveCSS("opacity", "0.5");
     }
     await page.getByRole("button", { name: "Lanjut" }).click();

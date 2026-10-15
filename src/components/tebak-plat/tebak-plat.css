@@ -263,6 +263,25 @@ body:has(.tp-screen) {
   margin-inline-start: 2px;
   color: var(--home-muted);
 }
+.tp-sound-toggle {
+  color: var(--home-muted);
+}
+.tp-sound-settings {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.tp-sound-settings output {
+  font-variant-numeric: tabular-nums;
+}
+.tp-sound-settings input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--home-ink);
+}
 .tp-header-action {
   margin-inline-end: 0;
 }
